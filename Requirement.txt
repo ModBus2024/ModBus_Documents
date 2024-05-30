@@ -1,0 +1,32 @@
+1. Process:
+
+- Input từ KH:
+	+ Có từ 4-5 đồng hồ. 
+	+ File spec mô tả từng thanh ghi của các đồng hồ.
+
+- User story - Viết app mô phòng phần mềm ModBus Poll: Gồm các chức năng:
+		
+		I. Create popup window cho từng device kết nối. Device window bao gồm các phần sau:
+		
+			1.1. Create Common Setup part:
+				- Xử lí kết nối (Connect button)
+				- Xử lí chọn kiểu kết nối (Serial hoặc TCP)
+				- Xử lí đọc data từ device (Read Button)
+				- Xử lí write data vào DataBase (Write Button)
+				- Button chọn SlaveId của từng device trong trường hợp kết nối chung 1 port.
+		
+			1.2. Create Setup part:
+				- Setup cho Serial Port
+				- Setup cho TCP
+			
+			1.3. Thời gian lấy mẫu (Period time):
+				- Có thể cho chạy thời gian lấy mẫu (Start loop for read data)
+				- Có thể cho dừng thời gian lấy mẫu (Stop loop for read data)
+				
+		II. Chức năng đọc/ghi
+		
+			2.1. Đọc data từ các device theo thời gian thực (Sử dụng multi thread)
+			2.2. Chức năng ghi data vào database.
+			2.3. Chức năng reset (Optional)
+				
+		
