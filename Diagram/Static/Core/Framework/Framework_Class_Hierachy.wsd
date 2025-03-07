@@ -1,0 +1,115 @@
+@startuml Framework_Class_Hierachy
+
+' skinparam classAttributeIconSize 0
+
+'Definition of class
+class ModBusMain
+{
+    + ModBusMain() : int
+}
+class IModBusCreator <<interface>>
+{
+    + {abstract} createApplication(): ModBusApplication*
+    + {abstract} createModBusDevice(): ModBusModBusDevice*
+    + {abstract} createModBusMethod(): ModBusModBusMethod*
+    + {abstract} createModBusWindow(): ModBusModBusWindow*
+    + {abstract} createModBusScreen(): ModBusModBusScreen*
+    + {abstract} createModBusService(): ModBusModBusService*
+}
+class ModBusApplication <<abstract>>
+{
+    + {abstract} onInitialize(): bool
+    + {abstract} onUpdate(): void
+    + {abstract} onFinalize(): void
+    + {abstract} onRendering(): void
+    + {abstract} runMainLoop(): void
+}
+class ModBusEventHandler <<singleton>>
+{
+    - m_receivers: std::list<IEventReceiver*>
+    + addEvent(ModBusEventBase*): void
+    + addReceviver(IEventReceiver*): bool
+    + removeReceivers(IEventReceiver*): void
+    + clearEvent(): void
+    + dispatchEvent(): void
+    + {static} getInstance(): ModBusEventHandler*
+    + getReceviers(ecReceiverId, std::list<IEventReceiver*>&): void
+    + onInitialize(): bool
+    + onFinalize(): void
+}
+struct EventCommand
+{
+    mReceiverId: ecReceiverId
+    mEvent: ModBusEventBase*
+}
+class IEventDispatcher <<interface>>
+{
+    - m_eventCommand: std::list<EvenCommand>
+    - m_playingCommand: std::list<EventCommand>
+    + addEvent(ModBusEventBase*)
+    + clearEvent(): void
+    + dispatchEvent(): void
+}
+class IEventReceiver <<interface>>
+{
+    # m_receiverId: ecReceiverId
+    + {abstract} dispatchEvent(ModBusEventBase*) = 0: void
+    + getRecevierId(): ecReceiverId
+}
+class ModBusScreen <<interface>>
+{
+    - m_pModBusMethod: ModBusMethod*
+    + {abstract} onInitialize(): bool
+    + {abstract} onUpdate(): void
+    + {abstract} onFinalize(): void
+    + {abstract} dispatchEvent(ModBusEventBase*): void
+}
+class ModBusMethod
+{
+    - m_prevMethodInfo: ModBusInfo
+    + {abstract} onInitialize(): bool
+    + {abstract} onUpdate(): void
+    + {abstract} onFinalize(): void
+    + runMethod(ecMethodId): bool
+    # runInternalMethod(ecMethodId): bool
+    # system_method(ecMethodId): bool
+    # connect_method(ecMethodId): bool
+    # scene_method(ecMethodId): bool
+}
+interface ModBus_Interface #LightBlue
+{
+
+}
+class SystemService #LightBlue
+{
+
+}
+class ConnectService #LightBlue
+{
+
+}
+class SceneService #LightBlue
+{
+
+}
+note right of ModBus_Interface
+ecMethodId delivered to Services through ModBus_Interface
+end note
+
+IEventDispatcher -right- EventCommand
+ModBusEventHandler *-up- IEventDispatcher
+ModBusEventHandler "1" *-down- "1..*" IEventReceiver
+ModBusMain -right- IModBusCreator : > Create
+IModBusCreator -- ModBusApplication : > Create
+IModBusCreator -- ModBusScreen : > Create
+ModBusApplication -right- ModBusEventHandler : > Use
+ModBusApplication "1" *-left- "1" ModBusScreen
+ModBusScreen "1" *-down- "1" ModBusMethod
+ModBusScreen ..|> IEventReceiver
+ModBusMethod -down-> ModBus_Interface
+ModBus_Interface -down-> SystemService
+ModBus_Interface -down-> ConnectService
+ModBus_Interface -down-> SceneService
+
+hide empty member
+@enduml
