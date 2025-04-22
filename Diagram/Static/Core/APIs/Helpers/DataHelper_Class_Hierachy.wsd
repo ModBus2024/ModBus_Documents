@@ -1,0 +1,139 @@
+@startuml DataHelper_Class_Hierachy
+
+abstract class QObject #YellowGreen
+{
+}
+
+abstract class ModBusUIHelper #Wheat
+{
+    +{abstract} bool onInitialize(const std::string& _path="") = 0
+    +{abstract} void onUpdate() = 0
+    +{abstract} void onFinalize() = 0
+}
+
+enum ecHelperType #YellowGreen
+{
+    HelperType_BEGIN,
+    ...
+    Data,
+    ...
+    HelperType_END
+}
+
+class ModBusUIDataHelper
+{
+    +{abstract} bool onInitialize(const std::string& _path="") override
+    +{abstract} void onUpdate() override
+    +{abstract} void onFinalize() override
+
+    +{abstract} ModBusQtComponentBase* getScene(const int& _sceneId, const int& _arg1=DWORD_MAX)
+    +{abstract} ModBusQtComponentBase* getWindow(const int& _windowId, const int& _arg1=DWORD_MAX)
+    +{abstract} ModBusItemModel* getModel(const int& _modelId, const int& _arg1=DWORD_MAX)
+
+    +{abstract} void updateSceneData(const int& _sceneId, const int& _dataId, const std::vector<QVariant>& values)
+    +{abstract} void updateWindowData(const int& _windowId, const int& _dataId, const std::vector<QVariant>& values)
+    +{abstract} void updateModel(const int& _modelId, const int& _dataId, const std::vector<QVariant>& values)
+}
+
+' abstract class ModBusUIData #Wheat
+' {
+'     #ecModBusUIDataType m_dataType
+    
+'     +ModBusUIData()
+'     +{abstract} ~ModBusUIData()
+
+'     +{abstract} bool onInitialize() = 0
+'     +{abstract} void onUpdate() = 0
+'     +{abstract} void onFinalize() = 0
+
+'     +{abstract} void setData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) = 0
+'     +{abstract} QVariant getData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) = 0
+
+'     +ecModBusUIDataType getDataType()
+' }
+
+' enum ecModBusUIDataType #YellowGreen
+' {
+'     None = -1,
+'     Scene,
+'     Model,
+'     MAX
+' }
+
+' class ModBusSceneData
+' {
+'     #m_dataType = ecModBusUIDataType::Scene
+
+'     +{abstract} bool onInitialize() override
+'     +{abstract} void onUpdate() override
+'     +{abstract} void onFinalize() override
+
+'     +{abstract} void setData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) override
+'     +{abstract} QVariant getData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) override
+' }
+
+class ModBusComponentMonitor #SkyBlue
+{
+
+}
+
+abstract class ModBusQtComponentBase
+{
+
+}
+
+class ModBusModelMonitor #SkyBlue
+{
+
+}
+
+abstract class ModBusItemModel
+{
+
+}
+
+class ModBusSharedData #SkyBlue
+{
+
+}
+
+class ModBusService
+{
+
+}
+
+class QML #Cyan
+{
+
+}
+
+note left of ModBusSharedData
+    TBD
+end note
+
+note left of ModBusModelMonitor
+    TBD
+end note
+
+note right of ModBusComponentMonitor
+    TBD
+end note
+
+QObject <|-- ModBusUIHelper
+ModBusUIHelper <|--right-- ModBusUIDataHelper
+ecHelperType ---left--- ModBusUIDataHelper
+' QObject <|-- ModBusUIData
+
+' ecModBusUIDataType ---left--- ModBusSceneData
+' ModBusUIData <|-down-- ModBusSceneData
+ModBusUIDataHelper --> ModBusComponentMonitor: get >
+ModBusUIDataHelper --> ModBusModelMonitor: get >
+ModBusSharedData <-up- ModBusUIDataHelper: get <
+ModBusSharedData <-[#Red]down-  ModBusService: set <
+
+ModBusModelMonitor "1" *-down- "0..*" ModBusItemModel 
+ModBusComponentMonitor "1" *-down- "0..*" ModBusQtComponentBase
+
+QML <-down- ModBusUIDataHelper: Forward data <
+
+@enduml
