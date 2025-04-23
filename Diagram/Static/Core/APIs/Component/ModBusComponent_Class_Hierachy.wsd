@@ -1,0 +1,130 @@
+@startuml ModBusComponent_Class_Hierachy
+
+abstract class QObject <<Qt Framework>> #SkyBlue
+{
+}
+
+abstract class ModBusComponentBase #Wheat
+{
+    -ecComponentId m_id
+
+    +{abstract} bool onInitialize() = 0
+    +{abstract} void onUpdate() = 0
+    +{abstract} void onFinalize() = 0
+    
+    +{abstract} QQuickItem* onCreate(const std::string&, QQuickItem*) = 0
+
+    +{abstract} ecComponentId getId()
+}
+
+abstract class ModBusWindow #Cyan
+{
+    +{abstract} bool onInitialize() override
+    +{abstract} void onUpdate() override
+    +{abstract} void onFinalize() override
+    
+    +{abstract} QQuickItem* onCreate(const std::string&, QQuickItem*) = 0
+}
+
+abstract class ModBusScene #Cyan
+{
+    +{abstract} bool onInitialize() override
+    +{abstract} void onUpdate() override
+    +{abstract} void onFinalize() override
+    
+    +{abstract} QQuickItem* onCreate(const std::string&, QQuickItem*) = 0
+}
+
+class QtModBusWindow
+{
+    +{abstract} bool onInitialize() override
+    +{abstract} void onUpdate() override
+    +{abstract} void onFinalize() override
+    
+    +{abstract} bool onCreate(const std::string&) override
+    +{abstract} QQuickItem* onCreate(const std::string&, QQuickItem*) override
+}
+
+class QtModBusScene
+{
+    +{abstract} bool onInitialize() override
+    +{abstract} void onUpdate() override
+    +{abstract} void onFinalize() override
+    
+    +{abstract} bool onCreate(const std::string&) override
+    +{abstract} QQuickItem* onCreate(const std::string&, QQuickItem*) override
+}
+
+abstract class ModBusUIData #Wheat
+{
+    #ecModBusUIDataType m_dataType
+    
+    +ModBusUIData()
+    +{abstract} ~ModBusUIData()
+
+    +{abstract} bool onInitialize() = 0
+    +{abstract} void onUpdate() = 0
+    +{abstract} void onFinalize() = 0
+
+    +{abstract} void setData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) = 0
+    +{abstract} QVariant getData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) = 0
+
+    +ecModBusUIDataType getDataType()
+}
+
+enum ecModBusUIDataType #YellowGreen
+{
+    None = -1,
+    Scene,
+    Model,
+    Window,
+    MAX
+}
+
+class ModBusSceneData
+{
+    #m_dataType = ecModBusUIDataType::Scene
+
+    +{abstract} bool onInitialize() override
+    +{abstract} void onUpdate() override
+    +{abstract} void onFinalize() override
+
+    +{abstract} void setData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) override
+    +{abstract} QVariant getData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) override
+}
+
+class ModBusWindowData
+{
+    #m_dataType = ecModBusUIDataType::Window
+
+    +{abstract} bool onInitialize() override
+    +{abstract} void onUpdate() override
+    +{abstract} void onFinalize() override
+
+    +{abstract} void setData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) override
+    +{abstract} QVariant getData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) override
+}
+
+note left of ModBusComponentBase::onCreate
+    /*
+     * This method create new QtQuick component base on existed QML template
+     * @param[in] _qmlUrl: Url of QML template to load this component onto Screen
+     * @param[in] _parent: Parent component
+     * @param[out] return specified QQuickItem instance for new component
+    */    
+end note
+
+QObject <|-down- ModBusComponentBase
+QObject <|--down---- ModBusUIData
+ModBusComponentBase <|-down-- ModBusWindow
+ModBusComponentBase <|-down-- ModBusScene
+ModBusWindow <|.down.. QtModBusWindow
+ModBusScene <|.down.. QtModBusScene
+ModBusUIData <|.up.. ModBusWindowData
+ModBusUIData <|.up.. ModBusSceneData
+ModBusUIData -left-- ecModBusUIDataType: use >
+
+QtModBusWindow "1" *-- "1" ModBusWindowData
+QtModBusScene "1" *-- "1" ModBusSceneData
+
+@enduml

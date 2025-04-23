@@ -35,49 +35,12 @@ class ModBusUIDataHelper
     +{abstract} void updateModel(const int& _modelId, const int& _dataId, const std::vector<QVariant>& values)
 }
 
-' abstract class ModBusUIData #Wheat
-' {
-'     #ecModBusUIDataType m_dataType
-    
-'     +ModBusUIData()
-'     +{abstract} ~ModBusUIData()
-
-'     +{abstract} bool onInitialize() = 0
-'     +{abstract} void onUpdate() = 0
-'     +{abstract} void onFinalize() = 0
-
-'     +{abstract} void setData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) = 0
-'     +{abstract} QVariant getData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) = 0
-
-'     +ecModBusUIDataType getDataType()
-' }
-
-' enum ecModBusUIDataType #YellowGreen
-' {
-'     None = -1,
-'     Scene,
-'     Model,
-'     MAX
-' }
-
-' class ModBusSceneData
-' {
-'     #m_dataType = ecModBusUIDataType::Scene
-
-'     +{abstract} bool onInitialize() override
-'     +{abstract} void onUpdate() override
-'     +{abstract} void onFinalize() override
-
-'     +{abstract} void setData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) override
-'     +{abstract} QVariant getData(const int& _arg1=DWORD_MAX, const int& _arg2=DWORD_MAX) override
-' }
-
 class ModBusComponentMonitor #SkyBlue
 {
 
 }
 
-abstract class ModBusQtComponentBase
+abstract class ModBusComponentBase
 {
 
 }
@@ -132,8 +95,16 @@ ModBusSharedData <-up- ModBusUIDataHelper: get <
 ModBusSharedData <-[#Red]down-  ModBusService: set <
 
 ModBusModelMonitor "1" *-down- "0..*" ModBusItemModel 
-ModBusComponentMonitor "1" *-down- "0..*" ModBusQtComponentBase
+ModBusComponentMonitor "1" *-down- "0..*" ModBusComponentBase
 
 QML <-down- ModBusUIDataHelper: Forward data <
+
+note bottom of ModBusComponentBase
+    Reference to ${CURRENT_DIR}../Component/ModBusComponent_Class_Hierachy diagram
+end note
+
+note bottom of ModBusItemModel
+    Reference to ${CURRENT_DIR}../Model/ModBusModel/ModBusModel_Class_Hierachy diagram
+end note
 
 @enduml
