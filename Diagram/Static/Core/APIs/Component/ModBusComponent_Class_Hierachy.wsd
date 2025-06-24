@@ -20,7 +20,7 @@ abstract class ModBusComponentBase #Wheat
     +{abstract} bool onInitialize() = 0
     +{abstract} void onUpdate() = 0
     +{abstract} void onFinalize() = 0
-    +{abstract} QQuickItem* onCreate(const std::string&) = 0
+    +{abstract} bool onCreate(const std::string&) = 0
     +{abstract} void setData(const int&, const int&, const QVariant&) = 0
     +{abstract} QVariant getData(const int&, const int&) = 0
 }
@@ -52,7 +52,7 @@ class QtModBusWindow
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
     
-    +{abstract} QQuickItem* onCreate(const std::string&) override
+    +{abstract} bool onCreate(const std::string&) override
     +{abstract} void setData(const int&, const int&, const QVariant&) override
     +{abstract} QVariant getData(const int&, const int&) override
 }
@@ -64,7 +64,7 @@ class QtModBusScene
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
     
-    +{abstract} QQuickItem* onCreate(const std::string&) override
+    +{abstract} bool onCreate(const std::string&) override
     +{abstract} void setData(const int&, const int&, const QVariant&) override
     +{abstract} QVariant getData(const int&, const int&) override
 }
@@ -72,19 +72,22 @@ class QtModBusScene
 abstract class ModBusUIData #Wheat
 {
     #ecModBusUIDataType m_dataType
+    #ecDID m_dataId;
+
+    Q_PROPERTY(<Type> <Property> READ get<Propety> WRITE set<Property> NOTIFY on<Property>Changed)
     
     +ModBusUIData()
     +{abstract} ~ModBusUIData() = default
     +{abstract} ecModBusUIDataType getDataType()
+    +{abstract} ecDID getDataId()
 
     +{abstract} bool onInitialize() = 0
     +{abstract} void onUpdate() = 0
     +{abstract} void onFinalize() = 0
 
-    +{abstract} void setData(const QString&, const QVariant&) = 0
-    +{abstract} QVariant getData(const QString&) = 0
-
-    +dataChanged() <<signal>>
+    +<Type> getProperty() <<READ>>
+    +void set<Property>(<Type> newVal) <<WRITE>>
+    +void on<Property>Changed(<Type> newVal) <<SIGNAL>>
 }
 
 enum ecModBusUIDataType #YellowGreen
@@ -103,9 +106,6 @@ class ModBusSceneData
     +{abstract} bool onInitialize() override
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
-
-    +{abstract} void setData(const QString&, const QVariant&) override
-    +{abstract} QVariant getData(const QString&) override
 }
 
 class ModBusWindowData
@@ -115,26 +115,7 @@ class ModBusWindowData
     +{abstract} bool onInitialize() override
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
-
-    +{abstract} void setData(const QString&, const QVariant&) override
-    +{abstract} QVariant getData(const QString&) override
 }
-
-note right of ModBusUIData::setData
-    /*
-     * Method ModBusUIData::setData used to update directly data field and Emit signal dataChanged to QML
-     * @param[in] const QString& _propertyName: Name of property that requested update in QML side -> Default is ""
-     * @param[in] const QVariant& _value: New value that need to update in QML side -> Default is QVariant()
-    */    
-end note
-
-note right of ModBusUIData::"getData(const QString&)"
-    /*
-     * Method ModBusUIData::getData used to access directly to data field
-     * @param[in] const QString& _propertyName: Name of property that requested to get in QML side -> Default is ""
-     * @param[out] const QVariant& _value: Return value that need to access in QML side -> Default is QVariant()
-    */    
-end note
 
 ModBusComponentBase -right-- ecComponentId: use >
 note left of ModBusComponentBase::ModBusComponentBase
@@ -150,7 +131,7 @@ note left of ModBusComponentBase::onCreate
     /*
      * This method create new QtQuick component base on existed QML template
      * @param[in] _qmlUrl: Url of QML template to load this component onto Screen
-     * @param[out] return specified QQuickItem instance for new component
+     * @param[out] Boolean: Return status that QQuickItem was created successfully or not
     */    
 end note
 
@@ -166,14 +147,29 @@ end note
 note left of ModBusComponentBase::"getData(const int&, const int&)"
     /*
      * Method setData used to update data that stored in each Component
-     * @param[in] const int& _dataType: Type of data Client want to update
-     * @param[in] const int& _subDataType: Type of data Client want to update
-     * @param[out] const QVariant& _value: Return value that need to access in QML side -> Default is QVariant()
+     * @param[in] const int& _dataType: Type of data Client want to get
+     * @param[in] const int& _subDataType: Sub Type of data Client want to get
+     * @param[out] QVariant: Return value that need to access in QML side -> Default is QVariant()
     */    
 end note
 
-note right of ModBusUIData::dataChanged
-    TBD
+note right of ModBusUIData::Q_PROPERTY
+    /*
+     * Module ModBusUIData contained specified data that display on Screen
+     * All attributes that present in UI should be declare with Q_PROPERTY macro
+     * Each attributes that present in UI should be define its own READ/WRITE/NOTIFY method
+     * WRITE method must emit specified SIGNAL after update Data
+     * Ex:  Attribute Name: m_bStatus
+            Attribute Type: bool
+            READ Method: getStatus
+            WRITE Method: setStatus
+            NOTIFY Method (Signal): statusChanged
+            --------------------------------------------------------------------------------
+            Q_PROPERTY(bool m_bStatus READ getStatus WRITE setStatus NOTIFY statusChanged)
+            bool getStatus() <<READ>>
+            void setStatus(bool _newStatus) <<WRITE>>
+            void statusChanged(bool _newStatus) <<SIGNAL>>
+    */
 end note
 
 QObject_ModBusComponent <|-down- ModBusComponentBase

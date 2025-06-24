@@ -1,0 +1,37 @@
+@startuml ModBusComponentMonitor_Class_Hierachy
+
+class ModBusComponentMonitor <<Singleton>> #GreenYellow
+{
+    -std::unordered_map<ecComponentId, ModBusComponentBase*> m_Scenes
+    -std::unordered_map<ecComponentId, ModBusComponentBase*> m_Windows
+    -{static} ModBusComponentMonitor* m_pInstance
+
+    +{abstract} ~ModBusComponentMonitor() = default
+    +{static} ModBusComponentMonitor* getInstance()
+
+    +{abstract} void createComponent(const ecComponentType&, const ecComponentId&)
+    +{abstract} void destroyComponent(const ecComponentType&, const ecComponentId&)
+    +{abstract} ModBusComponentBase* getComponent(const ecComponentType&, const ecComponentId&)
+}
+
+abstract class ModBusComponentBase #Wheat
+{
+
+}
+
+class ModBusResouce <<Singleton>> #Cyan
+{
+    +MOD_ERROR getComponentUrl(const std::string&, const ecComponentType&, std::string&)
+}
+
+enum ecComponentType #YellowGreen
+{
+    Window,
+    Scene
+}
+
+ModBusComponentMonitor "1" *-down-- "0..*" ModBusComponentBase
+ModBusComponentMonitor -right--> ModBusResouce: > getComponentUrl
+ModBusComponentMonitor -left--> ecComponentType: > Use
+
+@enduml

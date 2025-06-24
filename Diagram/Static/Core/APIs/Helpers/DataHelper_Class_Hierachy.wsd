@@ -26,8 +26,8 @@ class ModBusUIDataHelper
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
 
-    +{abstract} ModBusQtComponentBase* getScene(const int& _sceneId, const int& _arg1=DWORD_MAX)
-    +{abstract} ModBusQtComponentBase* getWindow(const int& _windowId, const int& _arg1=DWORD_MAX)
+    +{abstract} ModBusComponentBase* getScene(const int& _sceneId, const int& _arg1=DWORD_MAX)
+    +{abstract} ModBusComponentBase* getWindow(const int& _windowId, const int& _arg1=DWORD_MAX)
     +{abstract} ModBusItemModel* getModel(const int& _modelId, const int& _arg1=DWORD_MAX)
 
     +{abstract} void updateSceneData(const int& _sceneId, const int& _dataId, const std::vector<QVariant>& values)
