@@ -10,17 +10,21 @@ abstract class "QObject" as QObject_ModBusUIData <<Qt Framework>> #SkyBlue
 
 abstract class ModBusComponentBase #Wheat
 {
-    -ecComponentId m_id
-    -QQuickItem* m_parent
+    #ecComponentId m_id
+    #ecComponentType m_type
+    #QQuickItem* m_parent
+    #ModBusUIData* m_pData
 
-    +ModBusComponentBase(const std::string&, const ecComponentId&, QQuickItem*)
+    Q_PROPERTY(ModBusUIData* data READ data)
+
+    +ModBusComponentBase(const ecComponentId&, ModBusComponentBase*, QObject*)
     +{abstract} ~ModBusComponentBase() = default
     +{abstract} ecComponentId getId()
 
     +{abstract} bool onInitialize() = 0
     +{abstract} void onUpdate() = 0
     +{abstract} void onFinalize() = 0
-    +{abstract} bool onCreate(const std::string&) = 0
+    +{abstract} bool onCreate(const std::string&, const ecComponentId&) = 0
     +{abstract} void setData(const int&, const int&, const QVariant&) = 0
     +{abstract} QVariant getData(const int&, const int&) = 0
 }
@@ -28,6 +32,7 @@ abstract class ModBusComponentBase #Wheat
 enum ecComponentId #GreenYellow
 {
     None = -1,
+    ...
     MAX
 }
 
@@ -47,62 +52,53 @@ abstract class ModBusScene #Cyan
 
 class QtModBusWindow
 {
-    -ModBusWindowData* m_pData
     +{abstract} bool onInitialize() override
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
     
-    +{abstract} bool onCreate(const std::string&) override
+    +{abstract} bool onCreate(const std::string&, const ecComponentId&) override
     +{abstract} void setData(const int&, const int&, const QVariant&) override
     +{abstract} QVariant getData(const int&, const int&) override
 }
 
 class QtModBusScene
 {
-    -ModBusSceneData* m_pData
     +{abstract} bool onInitialize() override
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
     
-    +{abstract} bool onCreate(const std::string&) override
+    +{abstract} bool onCreate(const std::string&, const ecComponentId&) override
     +{abstract} void setData(const int&, const int&, const QVariant&) override
     +{abstract} QVariant getData(const int&, const int&) override
 }
 
 abstract class ModBusUIData #Wheat
 {
-    #ecModBusUIDataType m_dataType
-    #ecDID m_dataId;
-
+    -std::unordered_map<ecDID, callbackFunc> m_setDataFuncMap
     Q_PROPERTY(<Type> <Property> READ get<Propety> WRITE set<Property> NOTIFY on<Property>Changed)
     
     +ModBusUIData()
     +{abstract} ~ModBusUIData() = default
-    +{abstract} ecModBusUIDataType getDataType()
-    +{abstract} ecDID getDataId()
 
-    +{abstract} bool onInitialize() = 0
+    +{abstract} bool onInitialize(const int&, const int&) = 0
     +{abstract} void onUpdate() = 0
     +{abstract} void onFinalize() = 0
 
     +<Type> getProperty() <<READ>>
-    +void set<Property>(<Type> newVal) <<WRITE>>
-    +void on<Property>Changed(<Type> newVal) <<SIGNAL>>
+    +void set<Property>(const QVariant&) <<WRITE>>
+    +void on<Property>Changed() <<SIGNAL>>
 }
 
-enum ecModBusUIDataType #YellowGreen
+enum ecModBusComponentType #GreenYellow
 {
     None = -1,
     Scene,
-    Model,
     Window,
     MAX
 }
 
 class ModBusSceneData
 {
-    #m_dataType = ecModBusUIDataType::Scene
-
     +{abstract} bool onInitialize() override
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
@@ -110,19 +106,30 @@ class ModBusSceneData
 
 class ModBusWindowData
 {
-    #m_dataType = ecModBusUIDataType::Window
-
     +{abstract} bool onInitialize() override
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
 }
 
-ModBusComponentBase -right-- ecComponentId: use >
+note left of ModBusComponentBase::Q_PROPERTY
+    * Register ModBusUIData instance (Through pointer) to QMeta-Object System with named: data
+    * This Q_PROPERTY macro only have Attribute name, Attribute type and READ method
+    * Ex:  Attribute Name: data
+           Attribute Type: ModBusUIData*
+           READ Method: data
+           WRITE Method: N/A
+           NOTIFY Method (Signal): N/A
+           --------------------------------------------------------------------------------
+           Q_PROPERTY(ModBusUIData* data READ data)
+           ModBusUIData* data() <<READ>>
+    * Call in QML by: component.data
+end note
+
 note left of ModBusComponentBase::ModBusComponentBase
     /*
      * Constructor should be declared with default parameters
-     * @param[in] _objectName: Name of component that present in QML side -> Default is ""
      * @param[in] _id: Id of component that present in QML side -> Default is ecComponentId::None
+     * @param[in] _parentComponent: Parent Component (Just for reference) -> Default is nullptr
      * @param[in] _parent: Parent component -> Default is nullptr
     */    
 end note
@@ -139,47 +146,85 @@ note left of ModBusComponentBase::setData
     /*
      * Method setData used to update data that stored in each Component
      * @param[in] const int& _dataType: Type of data Client want to update
-     * @param[in] const int& _subDataType: Sub Type of data Client want to update
+     * @param[in] const int& _dataId: ID of data Client want to update
      * @param[in] const QVariant& _value: Value that Client want to update to Component's data
     */    
 end note
 
 note left of ModBusComponentBase::"getData(const int&, const int&)"
     /*
-     * Method setData used to update data that stored in each Component
+     * Method getData used to get data that stored in each Component
+     * This method used by Client only (Not belong to Qt Meta-Object System)
      * @param[in] const int& _dataType: Type of data Client want to get
-     * @param[in] const int& _subDataType: Sub Type of data Client want to get
+     * @param[in] const int& _dataId: ID of data Client want to get
      * @param[out] QVariant: Return value that need to access in QML side -> Default is QVariant()
     */    
+end note
+
+note right of ModBusUIData::m_setDataFuncMap
+    * All setter methods (Which belong to Qt Meta-Object System) should be mapped with specified ecDID
+    * CallBackFunc is a function pointer with type: auto CallBackFunc = std::function<void(const QVariant&)> 
+    * Ex: Key: ecDID::Status -> Value: std::bind(&ModBusUIData::setStatus, this, std::placeholder::_1)
 end note
 
 note right of ModBusUIData::Q_PROPERTY
     /*
      * Module ModBusUIData contained specified data that display on Screen
-     * All attributes that present in UI should be declare with Q_PROPERTY macro
+     * All attributes that present in UI should be declare with Q_PROPERTY macro (Qt Meta-Object System)
      * Each attributes that present in UI should be define its own READ/WRITE/NOTIFY method
      * WRITE method must emit specified SIGNAL after update Data
-     * Ex:  Attribute Name: m_bStatus
+     * WRITE method format must following: void(const QVariant&) -> In order to mapped with callbackFunc
+     * Ex:  With attribute: bool ModBusUIData::status -> macro should be: 
+            Attribute Name: status
             Attribute Type: bool
-            READ Method: getStatus
+            READ Method: status
             WRITE Method: setStatus
             NOTIFY Method (Signal): statusChanged
             --------------------------------------------------------------------------------
-            Q_PROPERTY(bool m_bStatus READ getStatus WRITE setStatus NOTIFY statusChanged)
-            bool getStatus() <<READ>>
-            void setStatus(bool _newStatus) <<WRITE>>
-            void statusChanged(bool _newStatus) <<SIGNAL>>
+            Q_PROPERTY(bool status READ status WRITE setStatus NOTIFY statusChanged)
+            bool status() <<READ>>
+            void setStatus(const QVariant& _newStatus) <<WRITE>>
+            void statusChanged() <<SIGNAL>>
     */
 end note
 
+note right of ModBusUIData::onInitialize
+    * This method will be called each time component created and will init its own UIData
+    * @param[in] const int& _startDID: Value of starting valid DID used in this UIData (Base on Component)
+    * @param[in] const int& _endDID: Value of ending valid DID used in this UIData (Base on Component)
+    * @param[out] bool: Return init status
+    * If DID passed to access data is out of range [_startDID, _endDID] -> DID will be invalid
+end note
+
+note left of ModBusUIData
+    * ModBusUIData need to be registered to QML through qmlRegisterType function with:
+        * Module name: ModBus
+        * Sub-Module name: Models
+        * Major version: 1
+        * Minor version: 0
+        * package name: ModBusUIData
+    * Ex: qmlRegisterType<ModBusUIData>("ModBus.Models", 1, 0, "ModBusUIData")
+end note
+
+note right of ModBusComponentBase
+    * ModBusComponentBase need to be registered to QML through qmlRegisterType function with:
+        * Module name: ModBus
+        * Sub-Module name: Models
+        * Major version: 1
+        * Minor version: 0
+        * package name: ModBusComponentBase
+    * Ex: qmlRegisterType<ModBusComponentBase>("ModBus.Models", 1, 0, "ModBusComponentBase")
+end note
+
 QObject_ModBusComponent <|-down- ModBusComponentBase
+ModBusComponentBase -up- ecComponentId: use >
+ModBusComponentBase -up- ecModBusComponentType: use >
 ModBusComponentBase <|-down- ModBusWindow
 ModBusComponentBase <|-down- ModBusScene
 ModBusWindow <|.down.. QtModBusWindow
 ModBusScene <|.down.. QtModBusScene
 ModBusUIData <|.up.. ModBusWindowData
 ModBusUIData <|.up.. ModBusSceneData
-ModBusUIData -left-- ecModBusUIDataType: use >
 QObject_ModBusUIData <|-right-- ModBusUIData
 
 QtModBusWindow "1" *-- "1" ModBusWindowData

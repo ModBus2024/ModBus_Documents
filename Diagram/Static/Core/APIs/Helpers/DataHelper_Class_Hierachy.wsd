@@ -26,13 +26,15 @@ class ModBusUIDataHelper
     +{abstract} void onUpdate() override
     +{abstract} void onFinalize() override
 
-    +{abstract} ModBusComponentBase* getScene(const int& _sceneId, const int& _arg1=DWORD_MAX)
-    +{abstract} ModBusComponentBase* getWindow(const int& _windowId, const int& _arg1=DWORD_MAX)
-    +{abstract} ModBusItemModel* getModel(const int& _modelId, const int& _arg1=DWORD_MAX)
+    +{abstract} Q_INVOKABLE ModBusComponentBase* getScene(const int& _sceneId, const int& _arg1=DWORD_MAX)
+    +{abstract} Q_INVOKABLE ModBusComponentBase* getWindow(const int& _windowId, const int& _arg1=DWORD_MAX)
+    +{abstract} Q_INVOKABLE ModBusItemModel* getModel(const int& _modelId, const int& _arg1=DWORD_MAX)
 
     +{abstract} void updateSceneData(const int& _sceneId, const int& _dataId, const std::vector<QVariant>& values)
     +{abstract} void updateWindowData(const int& _windowId, const int& _dataId, const std::vector<QVariant>& values)
     +{abstract} void updateModel(const int& _modelId, const int& _dataId, const std::vector<QVariant>& values)
+
+    -{abstract} void checkDataChanged()
 }
 
 class ModBusComponentMonitor #SkyBlue
@@ -78,19 +80,11 @@ note left of ModBusModelMonitor
     TBD
 end note
 
-note right of ModBusComponentMonitor
-    TBD
-end note
-
 QObject <|-- ModBusUIHelper
 ModBusUIHelper <|--right-- ModBusUIDataHelper
 ecHelperType ---left--- ModBusUIDataHelper
-' QObject <|-- ModBusUIData
-
-' ecModBusUIDataType ---left--- ModBusSceneData
-' ModBusUIData <|-down-- ModBusSceneData
-ModBusUIDataHelper --> ModBusComponentMonitor: get >
-ModBusUIDataHelper --> ModBusModelMonitor: get >
+ModBusUIDataHelper --> ModBusComponentMonitor: get/set >
+ModBusUIDataHelper --> ModBusModelMonitor: get/set >
 ModBusSharedData <-up- ModBusUIDataHelper: get <
 ModBusSharedData <-[#Red]down-  ModBusService: set <
 
@@ -100,11 +94,17 @@ ModBusComponentMonitor "1" *-down- "0..*" ModBusComponentBase
 QML <-down- ModBusUIDataHelper: Forward data <
 
 note bottom of ModBusComponentBase
-    Reference to ${CURRENT_DIR}../Component/ModBusComponent_Class_Hierachy diagram
+    APIs/Component/ModBusComponent_Class_Hierachy diagram
 end note
 
 note bottom of ModBusItemModel
-    Reference to ${CURRENT_DIR}../Model/ModBusModel/ModBusModel_Class_Hierachy diagram
+    APIs/Model/ModBusModel/ModBusModel_Class_Hierachy diagram
+end note
+
+note bottom of ModBusUIDataHelper
+    * ModBusUIDataHelper::checkDataChanged used to check whether Services request to update data
+    * This method check and get in ModBusSharedData -> Update to ModBusUIData/ModBusItemModel
+    * This methods is a separate task run paralell with main thread and managered by ModBusThreadMonitor
 end note
 
 @enduml
