@@ -1,67 +1,125 @@
 <?xml version="1.0" encoding="windows-1252"?>
-<xmi:XMI xmlns:uml="http://www.omg.org/spec/UML/20161101" xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:umldi="http://www.omg.org/spec/UML/20161101/UMLDI" xmlns:dc="http://www.omg.org/spec/UML/20161101/UMLDC" xmlns:thecustomprofile="http://www.sparxsystems.com/profiles/thecustomprofile/1.0" xmlns:OWL="http://www.sparxsystems.com/profiles/OWL/1.0">
+<xmi:XMI xmlns:uml="http://www.omg.org/spec/UML/20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmlns:thecustomprofile="http://www.sparxsystems.com/profiles/thecustomprofile/1.0" xmlns:Delphi="http://www.sparxsystems.com/profiles/Delphi/1.0" xmlns:OWL="http://www.sparxsystems.com/profiles/OWL/1.0">
 	<xmi:Documentation exporter="Enterprise Architect" exporterVersion="6.5" exporterID="1554"/>
 	<uml:Model xmi:type="uml:Model" name="EA_Model">
 		<packagedElement xmi:type="uml:Package" xmi:id="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" name="ModBusThreadMonitor">
-			<ownedComment xmi:type="uml:Comment" xmi:id="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9" body="// Constructor and Destructor&#xA;class SCPSThread : public QThread&#xA;{&#xA;   &lt;b&gt; friend class SCPSThreadMonitor;&lt;/b&gt;&#xA;public:&#xA;   &lt;b&gt; SCPSThread(WORK_FUNC, const ecModBusThreadID&amp;amp; _threadId = ecModBusThreadID::UNKNOWN);&lt;/b&gt;&#xA;    virtual ~SCPSThread() = default;&#xA;&#xA;// WORK_FUNC is a function pointer, define as:&#xA;&lt;b&gt;using WORK_FUNC = std::function&amp;lt;void()&amp;gt;;&lt;/b&gt;">
+			<ownedComment xmi:type="uml:Comment" xmi:id="EAID_DF5C7506_E1B9_4a14_9BBD_3A672F5F2FD7" body="&lt;font color=&quot;#0000ff&quot;&gt;enum&lt;/font&gt; &lt;font color=&quot;#0000ff&quot;&gt;class&lt;/font&gt; &lt;font color=&quot;#2b91af&quot;&gt;ecModBusThreadId&lt;/font&gt;&#xA;{&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;NONE&lt;/font&gt; = -1,&#xA;	&lt;font color=&quot;#008000&quot;&gt;/* Core Thread Zone*/&lt;/font&gt;&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;MODBUSTHREAD_BACKEND&lt;/font&gt;,&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;MODBUSTHREAD_TIMER&lt;/font&gt;,&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;MODBUSTHREAD_DELAYED_EVENT&lt;/font&gt;,&#xA;	&lt;font color=&quot;#008000&quot;&gt;/* Service Thread Zone*/&lt;/font&gt;&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;MAX&lt;/font&gt;&#xA;};&#xA;">
 				<annotatedElement xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
 			</ownedComment>
-			<packagedElement xmi:type="uml:Class" xmi:id="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" name="ModBusThead">
-				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_C6DEF1B8_84C4_4149_A400_548FDC5FF5E9" name="m_threadId" visibility="private">
-					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000001_84C4_4149_A400_548FDC5FF5E9" value="1"/>
-					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000002_84C4_4149_A400_548FDC5FF5E9" value="1"/>
-					<type xmi:idref="EAJava_ecModBusThreadID"/>
-				</ownedAttribute>
-				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_B8C81A73_EF5E_4ebb_A59D_A771AF4D7015" name="m_job" visibility="private">
-					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000003_EF5E_4ebb_A59D_A771AF4D7015" value="1"/>
-					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000004_EF5E_4ebb_A59D_A771AF4D7015" value="1"/>
+			<ownedComment xmi:type="uml:Comment" xmi:id="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9" body="&lt;font color=&quot;#008000&quot;&gt;/*&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * ModBusThread&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * ------------&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * A dedicated thread wrapper used within the Modbus application to isolate&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * backend processing and timer execution from the main (UI) thread.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * Responsibilities:&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Encapsulates a QThread instance, providing a managed execution context&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    for Modbus-related objects (e.g., ModBusTimer, ModBusTimerMonitor).&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Ensures Modbus operations run asynchronously without blocking the UI.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Offers a controlled lifecycle for starting, stopping, and monitoring&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    Modbus worker tasks.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * Design notes:&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Inherits from QThread (or manages a QThread internally) to leverage Qt’s&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    event loop and queued connection mechanisms.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Acts as the execution domain for Modbus components that rely on timers,&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    signals/slots, or asynchronous I/O.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Typically used by ModBusTimerMonitor to host timers in a safe,&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    thread-isolated environment.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; */&lt;/font&gt;">
+				<annotatedElement xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
+			</ownedComment>
+			<ownedComment xmi:type="uml:Comment" xmi:id="EAID_8F863333_C992_40d3_8FAD_F309B24900D6" body="&lt;font color=&quot;#ff0000&quot;&gt;&lt;b&gt;TBD&lt;/b&gt;&lt;/font&gt;">
+				<annotatedElement xmi:idref="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578"/>
+			</ownedComment>
+			<ownedComment xmi:type="uml:Comment" xmi:id="EAID_1E4F9FC6_D463_4fd7_A0AC_618C2E13CF68" body="&lt;font color=&quot;#008000&quot;&gt;/*&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt;* Access through ModBusTimerMonitor&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt;*/&lt;/font&gt;">
+				<annotatedElement xmi:idref="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D"/>
+			</ownedComment>
+			<ownedComment xmi:type="uml:Comment" xmi:id="EAID_1E0B703E_A929_45a6_B983_73CE1D24290A" body="&lt;font color=&quot;#ff0000&quot;&gt;&lt;b&gt;TBD&lt;/b&gt;&lt;/font&gt;">
+				<annotatedElement xmi:idref="EAID_17010F5B_4A22_4236_A9CE_466345858219"/>
+			</ownedComment>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_88308473_470A_47e0_B89B_308A6C39D2FF" name="ModBusTask">
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_BE60CE92_2F08_47db_AC87_A7E45F6E3924" name="m_job" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000001_2F08_47db_AC87_A7E45F6E3924" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000002_2F08_47db_AC87_A7E45F6E3924" value="1"/>
 					<type xmi:idref="EAJava_WORK_FUNC"/>
 				</ownedAttribute>
-				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_1A37BCF9_7F68_46c7_B18E_53FE245B5A84" name="m_bIsActive" visibility="private">
-					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000005_7F68_46c7_B18E_53FE245B5A84" value="1"/>
-					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000006_7F68_46c7_B18E_53FE245B5A84" value="1"/>
-					<type xmi:idref="EAJava_bool"/>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_5027F5DC_1A9D_40bd_84E2_10EFDF472622" name="m_deadline" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000003_1A9D_40bd_84E2_10EFDF472622" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000004_1A9D_40bd_84E2_10EFDF472622" value="1"/>
+					<type xmi:idref="EAJava_std__chrono__steady_clock__time_point"/>
 				</ownedAttribute>
-				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_D25A8F11_C572_46d0_A0F2_D074590C0F45" name="m_lock" visibility="private">
-					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000007_C572_46d0_A0F2_D074590C0F45" value="1"/>
-					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000008_C572_46d0_A0F2_D074590C0F45" value="1"/>
-					<type xmi:idref="EAJava_std__mutex"/>
+				<ownedOperation xmi:id="EAID_484F6ECE_474D_4cb9_BFBA_FF4F3772B18C" name="execute">
+					<ownedParameter xmi:id="EAID_RT000000_474D_4cb9_BFBA_FF4F3772B18C" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_CD389E64_00A1_48bf_81C5_E7E2FC7D9F6E" name="deadline">
+					<ownedParameter xmi:id="EAID_RT000000_00A1_48bf_81C5_E7E2FC7D9F6E" name="return" direction="return" type="EAJava_std__chrono__steady_clock__time_point"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_A260834C_B648_4154_8685_0E085C5164BD" name="timeUntilDeadline">
+					<ownedParameter xmi:id="EAID_RT000000_B648_4154_8685_0E085C5164BD" name="return" direction="return" type="EAJava_uint64_t"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_3B159C1D_9666_42c1_A0C1_168E2288FA9C" name="isExpired">
+					<ownedParameter xmi:id="EAID_RT000000_9666_42c1_A0C1_168E2288FA9C" name="return" direction="return" type="EAJava_bool"/>
+				</ownedOperation>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_dst59A447_F989_4600_84AD_5CA27AE6EDC1" association="EAID_C059A447_F989_4600_84AD_5CA27AE6EDC1">
+					<type xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000005__F989_4600_84AD_5CA27AE6EDC1" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000006__F989_4600_84AD_5CA27AE6EDC1" value="1"/>
 				</ownedAttribute>
-				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_70201A3C_7C3B_4bad_81FD_60300C09B745" name="m_bPauseFlag" visibility="private">
-					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000009_7C3B_4bad_81FD_60300C09B745" value="1"/>
-					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000010_7C3B_4bad_81FD_60300C09B745" value="1"/>
-					<type xmi:idref="EAJava_std__automic_bool_"/>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Association" xmi:id="EAID_C059A447_F989_4600_84AD_5CA27AE6EDC1">
+				<memberEnd xmi:idref="EAID_dst59A447_F989_4600_84AD_5CA27AE6EDC1"/>
+				<memberEnd xmi:idref="EAID_src59A447_F989_4600_84AD_5CA27AE6EDC1"/>
+				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_src59A447_F989_4600_84AD_5CA27AE6EDC1" association="EAID_C059A447_F989_4600_84AD_5CA27AE6EDC1" aggregation="shared">
+					<type xmi:idref="EAID_88308473_470A_47e0_B89B_308A6C39D2FF"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000013__F989_4600_84AD_5CA27AE6EDC1" value="0"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000014__F989_4600_84AD_5CA27AE6EDC1" value="*"/>
+				</ownedEnd>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" name="ModBusThead">
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_C6DEF1B8_84C4_4149_A400_548FDC5FF5E9" name="m_threadId" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000007_84C4_4149_A400_548FDC5FF5E9" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000008_84C4_4149_A400_548FDC5FF5E9" value="1"/>
+					<type xmi:idref="EAJava_ecModBusThreadID"/>
 				</ownedAttribute>
-				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_D54F5B49_4601_4262_B258_2D217E78D7F8" name="m_bStopFlag" visibility="private">
-					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000011_4601_4262_B258_2D217E78D7F8" value="1"/>
-					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000012_4601_4262_B258_2D217E78D7F8" value="1"/>
-					<type xmi:idref="EAJava_std__automic_bool_"/>
-				</ownedAttribute>
-				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_6167AD1E_C0C8_4c8e_91E2_5396B08504C5" name="m_cv" visibility="private">
-					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000013_C0C8_4c8e_91E2_5396B08504C5" value="1"/>
-					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000014_C0C8_4c8e_91E2_5396B08504C5" value="1"/>
-					<type xmi:idref="EAJava_std__condition_variable"/>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_B8C81A73_EF5E_4ebb_A59D_A771AF4D7015" name="m_taskQueue" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000009_EF5E_4ebb_A59D_A771AF4D7015" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000010_EF5E_4ebb_A59D_A771AF4D7015" value="1"/>
+					<type xmi:idref="EAJava_std__queue_WORK_FUNC_"/>
 				</ownedAttribute>
 				<ownedOperation xmi:id="EAID_DEA2FBD0_9E62_4fb5_8286_0EAA6E830F4B" name="getThreadId">
 					<ownedParameter xmi:id="EAID_RT000000_9E62_4fb5_8286_0EAA6E830F4B" name="return" direction="return" type="EAJava_ecModBusThreadID"/>
 				</ownedOperation>
-				<ownedOperation xmi:id="EAID_C283FEB3_7516_45e5_ADF5_69F51A11FA5D" name="run" visibility="protected">
-					<ownedParameter xmi:id="EAID_RT000000_7516_45e5_ADF5_69F51A11FA5D" name="return" direction="return" type="EAJava_void"/>
+				<ownedOperation xmi:id="EAID_E8575B46_3A18_45cf_B4CF_C6AFCFA6D22C" name="registerObject">
+					<ownedParameter xmi:id="EAID_6BF471AD_8409_40b5_A5D7_D03F9AB2EF3A" name="_object" type="EAJava_QObject_"/>
+					<ownedParameter xmi:id="EAID_RT000000_3A18_45cf_B4CF_C6AFCFA6D22C" name="return" direction="return" type="EAJava_bool"/>
 				</ownedOperation>
+				<ownedOperation xmi:id="EAID_78B66EC7_BE1F_4448_99BE_34CED60960FB" name="mainLoop" visibility="protected">
+					<ownedParameter xmi:id="EAID_RT000000_BE1F_4448_99BE_34CED60960FB" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_0263FD7F_BA27_47c7_81F6_DD2405C3CAB1" name="doTask" visibility="protected">
+					<ownedParameter xmi:id="EAID_398E5DBD_F2B4_4ab7_BA0B_3B07FF3AC7B7" name="_job" type="EAJava_const_WORK_FUNC_"/>
+					<ownedParameter xmi:id="EAID_RT000000_BA27_47c7_81F6_DD2405C3CAB1" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_3B65326B_37F6_4cec_A9FC_06BCF7FF05A5" name="assignTask">
+					<ownedParameter xmi:id="EAID_04E64F3F_2FAB_43aa_9724_EDBDD3A00096" name="_task" type="EAJava_F__"/>
+					<ownedParameter xmi:id="EAID_C2B2D8F5_8380_4783_9786_E49CF6297FD4" name="_args" type="EAJava_Args__..."/>
+					<ownedParameter xmi:id="EAID_RT000000_37F6_4cec_A9FC_06BCF7FF05A5" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_00941FE6_365B_4fd7_A9B3_9B3EF368EA16" name="assignTaskDelayed">
+					<ownedParameter xmi:id="EAID_F06D84FE_7D03_450d_93A3_3D60EC343722" name="_delayMs" type="EAJava_const_int_"/>
+					<ownedParameter xmi:id="EAID_343F570E_C624_45a8_A4D4_77C76EFD533E" name="_task" type="EAJava_F__"/>
+					<ownedParameter xmi:id="EAID_2A2DD211_3CA3_4f24_A9E8_22DF3A0F8BE0" name="_args" type="EAJava_Args__..."/>
+					<ownedParameter xmi:id="EAID_RT000000_365B_4fd7_A9B3_9B3EF368EA16" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_FC68525F_5FCF_44e2_AC6D_7C8C74B17E43" name="ModBusThread">
+					<ownedParameter xmi:id="EAID_244AC868_DA70_4441_A99F_D79AC99E2DBC" name="_threadId" type="EAJava_const_ecModBusThreadID_"/>
+					<ownedParameter xmi:id="EAID_001218F9_B673_4e38_8E77_9FF8C2CB7E42" name="_job" type="EAJava_const_WORK_FUNC_"/>
+					<ownedParameter xmi:id="EAID_RT000000_5FCF_44e2_AC6D_7C8C74B17E43" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<generalization xmi:type="uml:Generalization" xmi:id="EAID_E5DDF547_B167_4ec0_9AFD_C2F7589E0B3B" general="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67"/>
 				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_dstB62EF0_65A5_4652_B494_DA4E0366212B" association="EAID_F8B62EF0_65A5_4652_B494_DA4E0366212B">
 					<type xmi:idref="EAID_96941C49_4405_422e_8449_070C1A3AB79E"/>
-					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000015__65A5_4652_B494_DA4E0366212B" value="1"/>
-					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000016__65A5_4652_B494_DA4E0366212B" value="1"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000011__65A5_4652_B494_DA4E0366212B" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000012__65A5_4652_B494_DA4E0366212B" value="1"/>
 				</ownedAttribute>
 			</packagedElement>
-			<packagedElement xmi:type="uml:Realization" xmi:id="EAID_5BE3F81B_F29B_4906_AB00_A1A268C4AE56" supplier="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67" client="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
 			<packagedElement xmi:type="uml:Association" xmi:id="EAID_F8B62EF0_65A5_4652_B494_DA4E0366212B">
 				<memberEnd xmi:idref="EAID_dstB62EF0_65A5_4652_B494_DA4E0366212B"/>
 				<memberEnd xmi:idref="EAID_srcB62EF0_65A5_4652_B494_DA4E0366212B"/>
 				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_srcB62EF0_65A5_4652_B494_DA4E0366212B" association="EAID_F8B62EF0_65A5_4652_B494_DA4E0366212B" aggregation="composite">
 					<type xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
-					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000019__65A5_4652_B494_DA4E0366212B" value="0"/>
-					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000020__65A5_4652_B494_DA4E0366212B" value="*"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000021__65A5_4652_B494_DA4E0366212B" value="0"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000022__65A5_4652_B494_DA4E0366212B" value="*"/>
+				</ownedEnd>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Association" xmi:id="EAID_CC996E1D_8CB0_472e_B248_27277A7ED8C6">
+				<memberEnd xmi:idref="EAID_dst996E1D_8CB0_472e_B248_27277A7ED8C6"/>
+				<memberEnd xmi:idref="EAID_src996E1D_8CB0_472e_B248_27277A7ED8C6"/>
+				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_src996E1D_8CB0_472e_B248_27277A7ED8C6" association="EAID_CC996E1D_8CB0_472e_B248_27277A7ED8C6" aggregation="shared">
+					<type xmi:idref="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000015__8CB0_472e_B248_27277A7ED8C6" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000016__8CB0_472e_B248_27277A7ED8C6" value="1"/>
 				</ownedEnd>
 			</packagedElement>
 			<packagedElement xmi:type="uml:Class" xmi:id="EAID_96941C49_4405_422e_8449_070C1A3AB79E" name="ModBusThreadMonitor">
@@ -70,91 +128,197 @@
 					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000018_45E7_44bc_9BE7_8D392F95A841" value="1"/>
 					<type xmi:idref="EAJava_std__unordered_map_ecModBusThreadID__ModBusThread__"/>
 				</ownedAttribute>
+				<ownedOperation xmi:id="EAID_6301D746_2018_4e5c_AAF3_2A66571A6AD6" name="onInitialize">
+					<ownedParameter xmi:id="EAID_RT000000_2018_4e5c_AAF3_2A66571A6AD6" name="return" direction="return" type="EAJava_bool"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_2EB53F5D_5F67_4f02_8D08_4DB2B5E8C34C" name="initThreadPool" visibility="protected">
+					<ownedParameter xmi:id="EAID_RT000000_5F67_4f02_8D08_4DB2B5E8C34C" name="return" direction="return" type="EAJava_bool"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_753EC2C4_2146_4610_84E1_62DE4D98E42C" name="onFinalize">
+					<ownedParameter xmi:id="EAID_RT000000_2146_4610_84E1_62DE4D98E42C" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
 				<ownedOperation xmi:id="EAID_427F2D76_93AA_44c4_8F24_21BF5144B915" name="createThread">
-					<ownedParameter xmi:id="EAID_63B8E12C_BB68_4962_92F3_CD1AA2ABCDAA" name="_threadId" type="EAJava_ecModBusThreadID"/>
-					<ownedParameter xmi:id="EAID_4DD3816A_1A3D_481e_9A55_03B297B320DF" name="_job" type="EAJava_WORK_FUNC"/>
+					<ownedParameter xmi:id="EAID_63B8E12C_BB68_4962_92F3_CD1AA2ABCDAA" name="_threadId" type="EAJava_const_ecModBusThreadID_"/>
+					<ownedParameter xmi:id="EAID_4DD3816A_1A3D_481e_9A55_03B297B320DF" name="_job" type="EAJava_const_WORK_FUNC_"/>
 					<ownedParameter xmi:id="EAID_RT000000_93AA_44c4_8F24_21BF5144B915" name="return" direction="return" type="EAJava_void"/>
 				</ownedOperation>
 				<ownedOperation xmi:id="EAID_9215B192_E2F1_4f5f_A2FB_F173BD220B3C" name="destroyThread">
-					<ownedParameter xmi:id="EAID_C8AB5138_7546_4395_97A0_D8DA0A2A32D8" name="_threadId" type="EAJava_ecModBusThreadID"/>
+					<ownedParameter xmi:id="EAID_C8AB5138_7546_4395_97A0_D8DA0A2A32D8" name="_threadId" type="EAJava_const_ecModBusThreadID_"/>
 					<ownedParameter xmi:id="EAID_RT000000_E2F1_4f5f_A2FB_F173BD220B3C" name="return" direction="return" type="EAJava_void"/>
 				</ownedOperation>
 				<ownedOperation xmi:id="EAID_7F7A2564_0A95_434b_BADE_4843BF5F181D" name="destroyAllThreads">
 					<ownedParameter xmi:id="EAID_RT000000_0A95_434b_BADE_4843BF5F181D" name="return" direction="return" type="EAJava_void"/>
 				</ownedOperation>
-				<ownedOperation xmi:id="EAID_9DF8801F_5347_419b_AAA6_DFAFB38F4D38" name="startThread">
-					<ownedParameter xmi:id="EAID_9A09DA10_58BB_44be_9A54_D6D3A48EB0BE" name="_threadId" type="EAJava_ecModBusThreadID"/>
-					<ownedParameter xmi:id="EAID_RT000000_5347_419b_AAA6_DFAFB38F4D38" name="return" direction="return" type="EAJava_void"/>
-				</ownedOperation>
-				<ownedOperation xmi:id="EAID_530FCBC5_707F_4c77_AD8B_D594E6822683" name="stopThread">
-					<ownedParameter xmi:id="EAID_54E22338_402B_4909_BC8F_F0B1BD107108" name="_threadId" type="EAJava_ecModBusThreadID"/>
-					<ownedParameter xmi:id="EAID_RT000000_707F_4c77_AD8B_D594E6822683" name="return" direction="return" type="EAJava_void"/>
-				</ownedOperation>
-				<ownedOperation xmi:id="EAID_993BAA33_0414_41a2_9318_9E131BDF9F2C" name="pauseThread">
-					<ownedParameter xmi:id="EAID_4C0FCA87_5242_4c2f_9A4D_8AB0FDAA74BF" name="_threadId" type="EAJava_ecModBusThreadID"/>
-					<ownedParameter xmi:id="EAID_RT000000_0414_41a2_9318_9E131BDF9F2C" name="return" direction="return" type="EAJava_void"/>
-				</ownedOperation>
-				<ownedOperation xmi:id="EAID_BD24F55E_A309_43f8_BF96_F4F0DD376A41" name="resumeThread">
-					<ownedParameter xmi:id="EAID_32121553_17E2_44bb_9463_3371987EFBFA" name="_threadId" type="EAJava_ecModBusThreadID"/>
-					<ownedParameter xmi:id="EAID_RT000000_A309_43f8_BF96_F4F0DD376A41" name="return" direction="return" type="EAJava_void"/>
-				</ownedOperation>
 				<ownedOperation xmi:id="EAID_B933E303_5FEB_4fed_B858_06FDC19FC60D" name="isActive">
-					<ownedParameter xmi:id="EAID_61C015B6_0EF0_4ada_AAE7_5800BB749E2E" name="_threadId" type="EAJava_ecModBusThreadID"/>
+					<ownedParameter xmi:id="EAID_61C015B6_0EF0_4ada_AAE7_5800BB749E2E" name="_threadId" type="EAJava_const_ecModBusThreadID_"/>
 					<ownedParameter xmi:id="EAID_RT000000_5FEB_4fed_B858_06FDC19FC60D" name="return" direction="return" type="EAJava_bool"/>
 				</ownedOperation>
+				<ownedOperation xmi:id="EAID_607532F0_1636_4e80_B330_4233048876BC" name="sendTask">
+					<ownedParameter xmi:id="EAID_DB59DDF6_170E_4533_A79D_9ED628E9FF3C" name="_job" type="EAJava_F__"/>
+					<ownedParameter xmi:id="EAID_D54F229F_219F_40f2_B38F_974419D66931" name="_args" type="EAJava_Args__..."/>
+					<ownedParameter xmi:id="EAID_RT000000_1636_4e80_B330_4233048876BC" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_84ECB34D_70CE_44ee_9171_7051D3DB29F5" name="sendTaskDelayed">
+					<ownedParameter xmi:id="EAID_E3262BEB_DAC6_4946_980D_221542909E09" name="_delayMs" type="EAJava_const_int_"/>
+					<ownedParameter xmi:id="EAID_BB024A2F_56E5_4b01_B6D3_750D11A305DC" name="_job" type="EAJava_F__"/>
+					<ownedParameter xmi:id="EAID_2BEF1058_C0BA_4fd9_B988_AD76EDF81C42" name="_args" type="EAJava_Args__..."/>
+					<ownedParameter xmi:id="EAID_RT000000_70CE_44ee_9171_7051D3DB29F5" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_1F1FB717_A792_4c81_AA45_5FBD350C680B" name="Instance" isStatic="true">
+					<ownedParameter xmi:id="EAID_RT000000_A792_4c81_AA45_5FBD350C680B" name="return" direction="return" type="EAJava_ModBusThreadMonitor_"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_58D5DC87_96CC_4421_B275_C47B1557D30A" name="ModBusThreadPool" isStatic="true">
+					<ownedParameter xmi:id="EAID_RT000000_96CC_4421_B275_C47B1557D30A" name="return" direction="return" type="EAJava_ModBusThreadPool_"/>
+				</ownedOperation>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Association" xmi:id="EAID_6C6282A6_16D0_41fa_B683_FB860B2BCE2C">
+				<memberEnd xmi:idref="EAID_dst6282A6_16D0_41fa_B683_FB860B2BCE2C"/>
+				<memberEnd xmi:idref="EAID_src6282A6_16D0_41fa_B683_FB860B2BCE2C"/>
+				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_src6282A6_16D0_41fa_B683_FB860B2BCE2C" association="EAID_6C6282A6_16D0_41fa_B683_FB860B2BCE2C" aggregation="shared">
+					<type xmi:idref="EAID_17010F5B_4A22_4236_A9CE_466345858219"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000019__16D0_41fa_B683_FB860B2BCE2C" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000020__16D0_41fa_B683_FB860B2BCE2C" value="1"/>
+				</ownedEnd>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_17010F5B_4A22_4236_A9CE_466345858219" name="ModBusThreadPool">
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_dst6282A6_16D0_41fa_B683_FB860B2BCE2C" association="EAID_6C6282A6_16D0_41fa_B683_FB860B2BCE2C">
+					<type xmi:idref="EAID_96941C49_4405_422e_8449_070C1A3AB79E"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000023__16D0_41fa_B683_FB860B2BCE2C" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000024__16D0_41fa_B683_FB860B2BCE2C" value="1"/>
+				</ownedAttribute>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Association" xmi:id="EAID_752D87B4_260E_4866_832A_D14EA536D24F">
+				<memberEnd xmi:idref="EAID_dst2D87B4_260E_4866_832A_D14EA536D24F"/>
+				<memberEnd xmi:idref="EAID_src2D87B4_260E_4866_832A_D14EA536D24F"/>
+				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_src2D87B4_260E_4866_832A_D14EA536D24F" association="EAID_752D87B4_260E_4866_832A_D14EA536D24F" aggregation="composite">
+					<type xmi:idref="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000025__260E_4866_832A_D14EA536D24F" value="0"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000026__260E_4866_832A_D14EA536D24F" value="*"/>
+				</ownedEnd>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_8387A0E7_6F4C_4ed9_BE55_323DAA34727F" name="ModBusTimer"/>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D" name="ModBusTimer">
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_dst996E1D_8CB0_472e_B248_27277A7ED8C6" association="EAID_CC996E1D_8CB0_472e_B248_27277A7ED8C6">
+					<type xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000027__8CB0_472e_B248_27277A7ED8C6" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000028__8CB0_472e_B248_27277A7ED8C6" value="1"/>
+				</ownedAttribute>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_51E79F51_EF85_4f0d_B399_60BBBD59533A" name="ModBusTimerMonitor"/>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_88E0163E_CBA8_429f_BF25_32875FA8C961" name="ModBusWorker">
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_92E7F2AA_EFD4_486c_A3DD_CA612548CA5F" name="m_threadId" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000029_EFD4_486c_A3DD_CA612548CA5F" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000030_EFD4_486c_A3DD_CA612548CA5F" value="1"/>
+					<type xmi:idref="EAJava_ecModBusThreadID"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_D3AC8138_2121_4b9d_95F7_87C2A31F2E1C" name="m_job" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000031_2121_4b9d_95F7_87C2A31F2E1C" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000032_2121_4b9d_95F7_87C2A31F2E1C" value="1"/>
+					<type xmi:idref="EAJava_WORK_FUNC"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_3709A17A_3B68_4800_B7AC_685088DD188C" name="m_bIsActive" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000033_3B68_4800_B7AC_685088DD188C" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000034_3B68_4800_B7AC_685088DD188C" value="1"/>
+					<type xmi:idref="EAJava_bool"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_AD56D644_5CE4_4865_A858_CA011CB19F47" name="m_lock" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000035_5CE4_4865_A858_CA011CB19F47" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000036_5CE4_4865_A858_CA011CB19F47" value="1"/>
+					<type xmi:idref="EAJava_std__mutex"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_F8B42672_260A_4ca8_B870_D57D158D7A34" name="m_bPauseFlag" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000037_260A_4ca8_B870_D57D158D7A34" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000038_260A_4ca8_B870_D57D158D7A34" value="1"/>
+					<type xmi:idref="EAJava_std__automic_bool_"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_E1504D50_2BFF_40e7_9995_0626FB6059FD" name="m_bStopFlag" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000039_2BFF_40e7_9995_0626FB6059FD" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000040_2BFF_40e7_9995_0626FB6059FD" value="1"/>
+					<type xmi:idref="EAJava_std__automic_bool_"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_91C437C7_9185_47a8_972B_B8424F6D56D4" name="m_cv" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000041_9185_47a8_972B_B8424F6D56D4" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000042_9185_47a8_972B_B8424F6D56D4" value="1"/>
+					<type xmi:idref="EAJava_std__condition_variable"/>
+				</ownedAttribute>
+				<ownedOperation xmi:id="EAID_0CF89820_842C_4c90_A6D5_4E8ED3628A1A" name="getThreadId">
+					<ownedParameter xmi:id="EAID_RT000000_842C_4c90_A6D5_4E8ED3628A1A" name="return" direction="return" type="EAJava_ecModBusThreadID"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_E4840F9D_91DA_41d4_8FAE_447091F67EBE" name="run" visibility="protected">
+					<ownedParameter xmi:id="EAID_RT000000_91DA_41d4_8FAE_447091F67EBE" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578" name="ModBusWorker">
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_F2CF18F6_9E88_4058_92A9_10D4D4C973F1" name="m_workerId" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000043_9E88_4058_92A9_10D4D4C973F1" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000044_9E88_4058_92A9_10D4D4C973F1" value="1"/>
+					<type xmi:idref="EAJava_uint32_t"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_08B19DBA_2292_4c9c_A975_86E92743B4D5" name="m_bIsPaused" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000045_2292_4c9c_A975_86E92743B4D5" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000046_2292_4c9c_A975_86E92743B4D5" value="1"/>
+					<type xmi:idref="EAJava_bool"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_517531CB_D593_4815_87CA_373AD26DADDB" name="m_bIsStopped" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000047_D593_4815_87CA_373AD26DADDB" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000048_D593_4815_87CA_373AD26DADDB" value="1"/>
+					<type xmi:idref="EAJava_bool"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_D2CFF044_7F04_4261_A732_74D3FA45D5B6" name="m_waitCondition" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000049_7F04_4261_A732_74D3FA45D5B6" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000050_7F04_4261_A732_74D3FA45D5B6" value="1"/>
+					<type xmi:idref="EAJava_std__condition_variable"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_17B14F4B_73E1_49df_AF4F_E535357F48E0" name="m_job" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000051_73E1_49df_AF4F_E535357F48E0" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000052_73E1_49df_AF4F_E535357F48E0" value="1"/>
+					<type xmi:idref="EAJava_WORK_FUNC"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_8F5637C7_B596_4262_8AB1_897439104A46" name="m_idleLock" visibility="private">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000053_B596_4262_8AB1_897439104A46" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000054_B596_4262_8AB1_897439104A46" value="1"/>
+					<type xmi:idref="EAJava_std__mutex"/>
+				</ownedAttribute>
+				<ownedOperation xmi:id="EAID_933CE0DD_43AC_4886_9853_256550C13DCB" name="getThreadId">
+					<ownedParameter xmi:id="EAID_RT000000_43AC_4886_9853_256550C13DCB" name="return" direction="return" type="EAJava_uint32_t"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_551BA4C2_AEB1_4a51_824D_0670670EEBC6" name="doTask" visibility="protected">
+					<ownedParameter xmi:id="EAID_RT000000_AEB1_4a51_824D_0670670EEBC6" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_A26EB4CE_B157_46d4_BC14_561AA59A5BC5" name="ModBusWorker">
+					<ownedParameter xmi:id="EAID_001B2089_304F_4bc3_8B38_DB542057C2CF" name="_threadId" type="EAJava_const_uint32_t_"/>
+					<ownedParameter xmi:id="EAID_C60AC306_ADA7_4a1c_82C1_B1EE3213F665" name="_job" type="EAJava_const_WORK_FUNC_"/>
+					<ownedParameter xmi:id="EAID_RT000000_B157_46d4_BC14_561AA59A5BC5" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedOperation xmi:id="EAID_7F417A85_B10C_4293_B393_EA78733ACEC3" name="run" visibility="protected" isAbstract="true">
+					<ownedParameter xmi:id="EAID_RT000000_B10C_4293_B393_EA78733ACEC3" name="return" direction="return" type="EAJava_void"/>
+				</ownedOperation>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_dst2D87B4_260E_4866_832A_D14EA536D24F" association="EAID_752D87B4_260E_4866_832A_D14EA536D24F">
+					<type xmi:idref="EAID_17010F5B_4A22_4236_A9CE_466345858219"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_LI000055__260E_4866_832A_D14EA536D24F" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_LI000056__260E_4866_832A_D14EA536D24F" value="1"/>
+				</ownedAttribute>
+				<generalization xmi:type="uml:Generalization" xmi:id="EAID_984037D0_0020_4023_958A_E707867C5859" general="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67"/>
 			</packagedElement>
 			<packagedElement xmi:type="uml:Class" xmi:id="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67" name="QThread">
 				<ownedOperation xmi:id="EAID_F67DC3ED_EB9E_4371_87D3_F8A341A7D539" name="run" visibility="protected" isAbstract="true">
 					<ownedParameter xmi:id="EAID_RT000000_EB9E_4371_87D3_F8A341A7D539" name="return" direction="return" type="EAJava_void"/>
 				</ownedOperation>
 			</packagedElement>
-			<packagedElement xmi:type="uml:Class" xmi:id="EAID_80239135_6393_4a7a_8718_297CD7862C0D" name="Requirement1"/>
-			<packagedElement xmi:type="uml:Class" xmi:id="EAID_93B4A971_224A_464f_B11C_3FCE4B179962"/>
-			<packagedElement xmi:type="uml:Class" xmi:id="EAID_79B43F47_FF79_4795_B460_41C7F8E06A87"/>
+			<packagedElement xmi:type="uml:Artifact" xmi:id="EAID_0CF463CE_E29B_4873_9C0A_8C1544FB9C26" name="Artifact1"/>
+			<packagedElement xmi:type="uml:Artifact" xmi:id="EAID_1C7A3E23_02F4_4658_A317_8A2EF892A8B3" name="Artifact2"/>
+			<ownedRule xmi:type="uml:Constraint" xmi:id="EAID_0D340D15_9726_418f_BE0F_C99C2DAD666A">
+				<constrainedElement xmi:idref="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118"/>
+				<specification xmi:type="uml:OpaqueExpression" xmi:id="EAID_OE000000_9726_418f_BE0F_C99C2DAD666A" body=""/>
+			</ownedRule>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_D6AD29E7_BD92_457f_B635_53EB0EB93522"/>
+			<packagedElement xmi:type="uml:Enumeration" xmi:id="EAID_236A575F_3BD7_4371_947D_58D39FDD636B" name="Enumeration1"/>
 		</packagedElement>
-		<umldi:Diagram xmi:type="umldi:UMLClassDiagram" xmi:id="EAID_B6320F4D_3A4F_4aea_939A_2FAAC10042C8" isFrame="false" modelElement="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118">
-			<ownedElement xmi:type="umldi:UMLClassifierShape" xmi:id="EAID_B6320F4D_3A4F_4aea_8449_070C1A3AB79E" modelElement="EAID_96941C49_4405_422e_8449_070C1A3AB79E">
-				<ownedElement xmi:type="umldi:UMLKeywordLabel" xmi:id="EAID_KL000000_3A4F_4aea_8449_070C1A3AB79E" text="singleton"/>
-				<ownedElement xmi:type="umldi:UMLNameLabel" xmi:id="EAID_NL000000_3A4F_4aea_8449_070C1A3AB79E" text="ModBusThreadMonitor"/>
-				<bounds xmi:type="dc:bounds" xmi:id="EAID_DB000000_3A4F_4aea_8449_070C1A3AB79E" x="546" y="37" width="352" height="180"/>
-			</ownedElement>
-			<ownedElement xmi:type="umldi:UMLClassifierShape" xmi:id="EAID_B6320F4D_3A4F_4aea_8E1E_0E4943D15E42" modelElement="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42">
-				<ownedElement xmi:type="umldi:UMLNameLabel" xmi:id="EAID_NL000000_3A4F_4aea_8E1E_0E4943D15E42" text="ModBusThead"/>
-				<bounds xmi:type="dc:bounds" xmi:id="EAID_DB000000_3A4F_4aea_8E1E_0E4943D15E42" x="630" y="310" width="185" height="161"/>
-			</ownedElement>
-			<ownedElement xmi:type="umldi:UMLClassifierShape" xmi:id="EAID_B6320F4D_3A4F_4aea_96BE_82BAA6807B67" modelElement="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67">
-				<ownedElement xmi:type="umldi:UMLKeywordLabel" xmi:id="EAID_KL000000_3A4F_4aea_96BE_82BAA6807B67" text="Qt Framework"/>
-				<ownedElement xmi:type="umldi:UMLNameLabel" xmi:id="EAID_NL000000_3A4F_4aea_96BE_82BAA6807B67" text="QThread"/>
-				<bounds xmi:type="dc:bounds" xmi:id="EAID_DB000000_3A4F_4aea_96BE_82BAA6807B67" x="1014" y="217" width="120" height="76"/>
-			</ownedElement>
-			<ownedElement xmi:type="umldi:UMLShape" xmi:id="EAID_B6320F4D_3A4F_4aea_8F39_6C7DBCAF1CF9" modelElement="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9">
-				<bounds xmi:type="dc:bounds" xmi:id="EAID_DB000000_3A4F_4aea_8F39_6C7DBCAF1CF9" x="224" y="303" width="327" height="175"/>
-			</ownedElement>
-			<ownedElement xmi:type="umldi:UMLShape" xmi:id="EAID_B6320F4D_3A4F_4aea_B460_41C7F8E06A87" modelElement="EAID_79B43F47_FF79_4795_B460_41C7F8E06A87">
-				<bounds xmi:type="dc:bounds" xmi:id="EAID_DB000000_3A4F_4aea_B460_41C7F8E06A87" x="209" y="25" width="240" height="75"/>
-			</ownedElement>
-			<ownedElement xmi:type="umldi:UMLEdge" xmi:id="EAID_B6320F4D_3A4F_4aea_B494_DA4E0366212B" source="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" target="EAID_96941C49_4405_422e_8449_070C1A3AB79E" modelElement="EAID_F8B62EF0_65A5_4652_B494_DA4E0366212B">
-				<ownedElement xmi:type="umldi:UMLMultiplicityLabel" xmi:id="EAID_SML000000_3A4F_4aea_B494_DA4E0366212B" text="0..*" modelElement="EAID_srcB62EF0_65A5_4652_B494_DA4E0366212B">
-					<bounds xmi:type="dc:bounds" xmi:id="EAID_DBSML000000_3A4F_4aea_B494_DA4E0366212B" x="725" y="291" width="17" height="14"/>
-				</ownedElement>
-				<ownedElement xmi:type="umldi:UMLMultiplicityLabel" xmi:id="EAID_TML000000_3A4F_4aea_B494_DA4E0366212B" text="1" modelElement="EAID_dstB62EF0_65A5_4652_B494_DA4E0366212B">
-					<bounds xmi:type="dc:bounds" xmi:id="EAID_DBTML000000_3A4F_4aea_B494_DA4E0366212B" x="734" y="222" width="6" height="14"/>
-				</ownedElement>
-				<waypoint xmi:type="dc:waypoint" xmi:id="EAID_WP000000_3A4F_4aea_B494_DA4E0366212B" x="722" y="310"/>
-				<waypoint xmi:type="dc:waypoint" xmi:id="EAID_WP000001_3A4F_4aea_B494_DA4E0366212B" x="722" y="217"/>
-			</ownedElement>
-			<ownedElement xmi:type="umldi:UMLEdge" xmi:id="EAID_B6320F4D_3A4F_4aea_BF00_1B90EE9F84A3" source="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9" target="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" modelElement="EAID_882CB84C_0543_45ba_BF00_1B90EE9F84A3">
-				<waypoint xmi:type="dc:waypoint" xmi:id="EAID_WP000000_3A4F_4aea_BF00_1B90EE9F84A3" x="551" y="390"/>
-				<waypoint xmi:type="dc:waypoint" xmi:id="EAID_WP000001_3A4F_4aea_BF00_1B90EE9F84A3" x="630" y="390"/>
-			</ownedElement>
-			<ownedElement xmi:type="umldi:UMLEdge" xmi:id="EAID_B6320F4D_3A4F_4aea_AB00_A1A268C4AE56" source="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" target="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67" modelElement="EAID_5BE3F81B_F29B_4906_AB00_A1A268C4AE56">
-				<waypoint xmi:type="dc:waypoint" xmi:id="EAID_WP000000_3A4F_4aea_AB00_A1A268C4AE56" x="815" y="386"/>
-				<waypoint xmi:type="dc:waypoint" xmi:id="EAID_WP000001_3A4F_4aea_AB00_A1A268C4AE56" x="1073" y="386"/>
-				<waypoint xmi:type="dc:waypoint" xmi:id="EAID_WP000002_3A4F_4aea_AB00_A1A268C4AE56" x="1073" y="293"/>
-			</ownedElement>
-		</umldi:Diagram>
 		<profileApplication xmi:type="uml:ProfileApplication" xmi:id="profileap_thecustomprofile">
 			<appliedProfile xmi:type="uml:Profile" href="http://www.sparxsystems.com/profiles/thecustomprofile/1.0#thecustomprofile"/>
+		</profileApplication>
+		<profileApplication xmi:type="uml:ProfileApplication" xmi:id="profileap_4CDC65D0-D">
+			<appliedProfile xmi:type="uml:Profile" href="http://www.sparxsystems.com/profiles/Delphi/1.0#4CDC65D0-D"/>
 		</profileApplication>
 		<profileApplication xmi:type="uml:ProfileApplication" xmi:id="profileap_972EE026-3">
 			<appliedProfile xmi:type="uml:Profile" href="http://www.sparxsystems.com/profiles/OWL/1.0#972EE026-3"/>
@@ -175,6 +339,145 @@
 				<paths/>
 				<times created="2025-03-05 20:28:22" modified="2025-03-05 20:28:22"/>
 				<flags iscontrolled="FALSE" isprotected="FALSE" usedtd="FALSE" logxml="FALSE"/>
+			</element>
+			<element xmi:idref="EAID_88308473_470A_47e0_B89B_308A6C39D2FF" xmi:type="uml:Class" name="ModBusTask" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="538" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public" isRoot="false" isLeaf="false" isAbstract="false" isActive="false"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-09-20 23:09:32" modified="2025-09-23 22:46:36" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=16777184;BorderColor=-1;BorderWidth=1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+				<attributes>
+					<attribute xmi:idref="EAID_BE60CE92_2F08_47db_AC87_A7E45F6E3924" name="m_job" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="115" ea_guid="{BE60CE92-2F08-47db-AC87-A7E45F6E3924}"/>
+						<properties type="WORK_FUNC" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="1"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_5027F5DC_1A9D_40bd_84E2_10EFDF472622" name="m_deadline" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="120" ea_guid="{5027F5DC-1A9D-40bd-84E2-10EFDF472622}"/>
+						<properties type="std::chrono::steady_clock::time_point" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="6"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+				</attributes>
+				<operations>
+					<operation xmi:idref="EAID_484F6ECE_474D_4cb9_BFBA_FF4F3772B18C" name="execute" scope="Public">
+						<properties position="0"/>
+						<stereotype/>
+						<model ea_guid="{484F6ECE-474D-4cb9-BFBA-FF4F3772B18C}" ea_localid="487"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_474D_4cb9_BFBA_FF4F3772B18C" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-474D-4cb9-BFBA-FF4F3772B18C}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_CD389E64_00A1_48bf_81C5_E7E2FC7D9F6E" name="deadline" scope="Public">
+						<properties position="1"/>
+						<stereotype/>
+						<model ea_guid="{CD389E64-00A1-48bf-81C5-E7E2FC7D9F6E}" ea_localid="452"/>
+						<type type="std::chrono::steady_clock::time_point" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_00A1_48bf_81C5_E7E2FC7D9F6E" visibility="public">
+								<properties pos="0" type="std::chrono::steady_clock::time_point" const="false" ea_guid="{RETURNID-00A1-48bf-81C5-E7E2FC7D9F6E}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_A260834C_B648_4154_8685_0E085C5164BD" name="timeUntilDeadline" scope="Public">
+						<properties position="2"/>
+						<stereotype/>
+						<model ea_guid="{A260834C-B648-4154-8685-0E085C5164BD}" ea_localid="453"/>
+						<type type="uint64_t" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_B648_4154_8685_0E085C5164BD" visibility="public">
+								<properties pos="0" type="uint64_t" const="false" ea_guid="{RETURNID-B648-4154-8685-0E085C5164BD}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_3B159C1D_9666_42c1_A0C1_168E2288FA9C" name="isExpired" scope="Public">
+						<properties position="3"/>
+						<stereotype/>
+						<model ea_guid="{3B159C1D-9666-42c1-A0C1-168E2288FA9C}" ea_localid="488"/>
+						<type type="bool" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_9666_42c1_A0C1_168E2288FA9C" visibility="public">
+								<properties pos="0" type="bool" const="false" ea_guid="{RETURNID-9666-42c1-A0C1-168E2288FA9C}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+				</operations>
+				<links>
+					<Aggregation xmi:id="EAID_C059A447_F989_4600_84AD_5CA27AE6EDC1" start="EAID_88308473_470A_47e0_B89B_308A6C39D2FF" end="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
+				</links>
 			</element>
 			<element xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" xmi:type="uml:Class" name="ModBusThead" scope="public">
 				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="225" ea_eleType="element"/>
@@ -201,88 +504,13 @@
 						<tags/>
 						<xrefs/>
 					</attribute>
-					<attribute xmi:idref="EAID_B8C81A73_EF5E_4ebb_A59D_A771AF4D7015" name="m_job" scope="Private">
+					<attribute xmi:idref="EAID_B8C81A73_EF5E_4ebb_A59D_A771AF4D7015" name="m_taskQueue" scope="Private">
 						<initial/>
 						<documentation/>
 						<model ea_localid="62" ea_guid="{B8C81A73-EF5E-4ebb-A59D-A771AF4D7015}"/>
-						<properties type="WORK_FUNC" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<properties type="std::queue&lt;WORK_FUNC&gt;" collection="false" static="0" duplicates="0" changeability="changeable"/>
 						<coords ordered="0"/>
 						<containment containment="Not Specified" position="1"/>
-						<stereotype/>
-						<bounds lower="1" upper="1"/>
-						<options/>
-						<style/>
-						<styleex value="volatile=0;"/>
-						<tags/>
-						<xrefs/>
-					</attribute>
-					<attribute xmi:idref="EAID_1A37BCF9_7F68_46c7_B18E_53FE245B5A84" name="m_bIsActive" scope="Private">
-						<initial/>
-						<documentation/>
-						<model ea_localid="63" ea_guid="{1A37BCF9-7F68-46c7-B18E-53FE245B5A84}"/>
-						<properties type="bool" collection="false" static="0" duplicates="0" changeability="changeable"/>
-						<coords ordered="0"/>
-						<containment containment="Not Specified" position="2"/>
-						<stereotype/>
-						<bounds lower="1" upper="1"/>
-						<options/>
-						<style/>
-						<styleex value="volatile=0;"/>
-						<tags/>
-						<xrefs/>
-					</attribute>
-					<attribute xmi:idref="EAID_D25A8F11_C572_46d0_A0F2_D074590C0F45" name="m_lock" scope="Private">
-						<initial/>
-						<documentation/>
-						<model ea_localid="64" ea_guid="{D25A8F11-C572-46d0-A0F2-D074590C0F45}"/>
-						<properties type="std::mutex" collection="false" static="0" duplicates="0" changeability="changeable"/>
-						<coords ordered="0"/>
-						<containment containment="Not Specified" position="3"/>
-						<stereotype/>
-						<bounds lower="1" upper="1"/>
-						<options/>
-						<style/>
-						<styleex value="volatile=0;"/>
-						<tags/>
-						<xrefs/>
-					</attribute>
-					<attribute xmi:idref="EAID_70201A3C_7C3B_4bad_81FD_60300C09B745" name="m_bPauseFlag" scope="Private">
-						<initial/>
-						<documentation/>
-						<model ea_localid="65" ea_guid="{70201A3C-7C3B-4bad-81FD-60300C09B745}"/>
-						<properties type="std::automic&lt;bool&gt;" collection="false" static="0" duplicates="0" changeability="changeable"/>
-						<coords ordered="0"/>
-						<containment containment="Not Specified" position="4"/>
-						<stereotype/>
-						<bounds lower="1" upper="1"/>
-						<options/>
-						<style/>
-						<styleex value="volatile=0;"/>
-						<tags/>
-						<xrefs/>
-					</attribute>
-					<attribute xmi:idref="EAID_D54F5B49_4601_4262_B258_2D217E78D7F8" name="m_bStopFlag" scope="Private">
-						<initial/>
-						<documentation/>
-						<model ea_localid="66" ea_guid="{D54F5B49-4601-4262-B258-2D217E78D7F8}"/>
-						<properties type="std::automic&lt;bool&gt;" collection="false" static="0" duplicates="0" changeability="changeable"/>
-						<coords ordered="0"/>
-						<containment containment="Not Specified" position="5"/>
-						<stereotype/>
-						<bounds lower="1" upper="1"/>
-						<options/>
-						<style/>
-						<styleex value="volatile=0;"/>
-						<tags/>
-						<xrefs/>
-					</attribute>
-					<attribute xmi:idref="EAID_6167AD1E_C0C8_4c8e_91E2_5396B08504C5" name="m_cv" scope="Private">
-						<initial/>
-						<documentation/>
-						<model ea_localid="67" ea_guid="{6167AD1E-C0C8-4c8e-91E2-5396B08504C5}"/>
-						<properties type="std::condition_variable" collection="false" static="0" duplicates="0" changeability="changeable"/>
-						<coords ordered="0"/>
-						<containment containment="Not Specified" position="6"/>
 						<stereotype/>
 						<bounds lower="1" upper="1"/>
 						<options/>
@@ -316,11 +544,11 @@
 						</parameters>
 						<xrefs/>
 					</operation>
-					<operation xmi:idref="EAID_C283FEB3_7516_45e5_ADF5_69F51A11FA5D" name="run" scope="Protected">
-						<properties position="0"/>
+					<operation xmi:idref="EAID_E8575B46_3A18_45cf_B4CF_C6AFCFA6D22C" name="registerObject" scope="Public">
+						<properties position="3"/>
 						<stereotype/>
-						<model ea_guid="{C283FEB3-7516-45e5-ADF5-69F51A11FA5D}" ea_localid="194"/>
-						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<model ea_guid="{E8575B46-3A18-45cf-B4CF-C6AFCFA6D22C}" ea_localid="470"/>
+						<type type="bool" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
 						<behaviour/>
 						<code/>
 						<style/>
@@ -328,8 +556,16 @@
 						<documentation/>
 						<tags/>
 						<parameters>
-							<parameter xmi:idref="EAID_RETURNID_7516_45e5_ADF5_69F51A11FA5D" visibility="public">
-								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-7516-45e5-ADF5-69F51A11FA5D}"/>
+							<parameter xmi:idref="EAID_RETURNID_3A18_45cf_B4CF_C6AFCFA6D22C" visibility="public">
+								<properties pos="0" type="bool" const="false" ea_guid="{RETURNID-3A18-45cf-B4CF-C6AFCFA6D22C}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_6BF471AD_8409_40b5_A5D7_D03F9AB2EF3A" visibility="public">
+								<properties pos="0" type="QObject*" const="false" ea_guid="{6BF471AD-8409-40b5-A5D7-D03F9AB2EF3A}"/>
 								<style/>
 								<styleex/>
 								<documentation/>
@@ -339,19 +575,201 @@
 						</parameters>
 						<xrefs/>
 					</operation>
+					<operation xmi:idref="EAID_78B66EC7_BE1F_4448_99BE_34CED60960FB" name="mainLoop" scope="Protected">
+						<properties position="4"/>
+						<stereotype/>
+						<model ea_guid="{78B66EC7-BE1F-4448-99BE-34CED60960FB}" ea_localid="471"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_BE1F_4448_99BE_34CED60960FB" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-BE1F-4448-99BE-34CED60960FB}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_0263FD7F_BA27_47c7_81F6_DD2405C3CAB1" name="doTask" scope="Protected">
+						<properties position="5"/>
+						<stereotype/>
+						<model ea_guid="{0263FD7F-BA27-47c7-81F6-DD2405C3CAB1}" ea_localid="472"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_BA27_47c7_81F6_DD2405C3CAB1" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-BA27-47c7-81F6-DD2405C3CAB1}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_398E5DBD_F2B4_4ab7_BA0B_3B07FF3AC7B7" visibility="public">
+								<properties pos="0" type="const WORK_FUNC&amp;" const="false" ea_guid="{398E5DBD-F2B4-4ab7-BA0B-3B07FF3AC7B7}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_3B65326B_37F6_4cec_A9FC_06BCF7FF05A5" name="assignTask" scope="Public">
+						<properties position="6"/>
+						<stereotype/>
+						<model ea_guid="{3B65326B-37F6-4cec-A9FC-06BCF7FF05A5}" ea_localid="465"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_37F6_4cec_A9FC_06BCF7FF05A5" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-37F6-4cec-A9FC-06BCF7FF05A5}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_04E64F3F_2FAB_43aa_9724_EDBDD3A00096" visibility="public">
+								<properties pos="0" type="F&amp;&amp;" const="false" ea_guid="{04E64F3F-2FAB-43aa-9724-EDBDD3A00096}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_C2B2D8F5_8380_4783_9786_E49CF6297FD4" visibility="public">
+								<properties pos="1" type="Args&amp;&amp;..." const="false" ea_guid="{C2B2D8F5-8380-4783-9786-E49CF6297FD4}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_00941FE6_365B_4fd7_A9B3_9B3EF368EA16" name="assignTaskDelayed" scope="Public">
+						<properties position="6"/>
+						<stereotype/>
+						<model ea_guid="{00941FE6-365B-4fd7-A9B3-9B3EF368EA16}" ea_localid="473"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_365B_4fd7_A9B3_9B3EF368EA16" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-365B-4fd7-A9B3-9B3EF368EA16}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_F06D84FE_7D03_450d_93A3_3D60EC343722" visibility="public">
+								<properties pos="0" type="const int&amp;" const="false" ea_guid="{F06D84FE-7D03-450d-93A3-3D60EC343722}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_343F570E_C624_45a8_A4D4_77C76EFD533E" visibility="public">
+								<properties pos="1" type="F&amp;&amp;" const="false" ea_guid="{343F570E-C624-45a8-A4D4-77C76EFD533E}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_2A2DD211_3CA3_4f24_A9E8_22DF3A0F8BE0" visibility="public">
+								<properties pos="2" type="Args&amp;&amp;..." const="false" ea_guid="{2A2DD211-3CA3-4f24-A9E8-22DF3A0F8BE0}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_FC68525F_5FCF_44e2_AC6D_7C8C74B17E43" name="ModBusThread" scope="Public">
+						<properties position="7"/>
+						<stereotype stereotype="constructor"/>
+						<model ea_guid="{FC68525F-5FCF-44e2-AC6D-7C8C74B17E43}" ea_localid="466"/>
+						<type type="void" const="false" static="false" stereotype="constructor" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_5FCF_44e2_AC6D_7C8C74B17E43" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-5FCF-44e2-AC6D-7C8C74B17E43}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_244AC868_DA70_4441_A99F_D79AC99E2DBC" visibility="public">
+								<properties pos="0" type="const ecModBusThreadID&amp;" const="false" ea_guid="{244AC868-DA70-4441-A99F-D79AC99E2DBC}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_001218F9_B673_4e38_8E77_9FF8C2CB7E42" visibility="public">
+								<properties pos="1" type="const WORK_FUNC&amp;" const="false" ea_guid="{001218F9-B673-4e38-8E77-9FF8C2CB7E42}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs value="$XREFPROP=$XID={6D012058-EFE3-4022-903F-022CEAF2FD4B}$XID;$NAM=Stereotypes$NAM;$TYP=operation property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=constructor;FQName=Delphi::constructor;@ENDSTEREO;$DES;$CLT={FC68525F-5FCF-44e2-AC6D-7C8C74B17E43}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
+					</operation>
 				</operations>
 				<links>
-					<Realisation xmi:id="EAID_5BE3F81B_F29B_4906_AB00_A1A268C4AE56" start="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" end="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67"/>
+					<Generalization xmi:id="EAID_E5DDF547_B167_4ec0_9AFD_C2F7589E0B3B" start="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" end="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67"/>
 					<Aggregation xmi:id="EAID_F8B62EF0_65A5_4652_B494_DA4E0366212B" start="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" end="EAID_96941C49_4405_422e_8449_070C1A3AB79E"/>
+					<NoteLink xmi:id="EAID_5D9D617C_5F2E_402d_A456_6237429E93D1" start="EAID_DF5C7506_E1B9_4a14_9BBD_3A672F5F2FD7" end="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
 					<NoteLink xmi:id="EAID_882CB84C_0543_45ba_BF00_1B90EE9F84A3" start="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9" end="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
+					<Aggregation xmi:id="EAID_C059A447_F989_4600_84AD_5CA27AE6EDC1" start="EAID_88308473_470A_47e0_B89B_308A6C39D2FF" end="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
+					<Aggregation xmi:id="EAID_CC996E1D_8CB0_472e_B248_27277A7ED8C6" start="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D" end="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
 				</links>
 			</element>
 			<element xmi:idref="EAID_96941C49_4405_422e_8449_070C1A3AB79E" xmi:type="uml:Class" name="ModBusThreadMonitor" scope="public">
 				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="223" ea_eleType="element"/>
 				<properties isSpecification="false" sType="Class" nType="0" scope="public" stereotype="singleton" isRoot="false" isLeaf="false" isAbstract="false" isActive="false"/>
-				<project author="Admin" version="1.0" phase="1.0" created="2025-03-14 01:16:59" modified="2025-03-14 10:38:34" complexity="1" status="Proposed"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-03-14 01:16:59" modified="2025-08-18 20:34:39" complexity="1" status="Proposed"/>
 				<code gentype="Java"/>
-				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<style appearance="BackColor=13499135;BorderColor=-1;BorderWidth=1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
 				<tags>
 					<tag xmi:id="EAID_AF754732_0DBF_dc0d_9658_0734703DBC1D" name="versionInfo" modelElement="EAID_96941C49_4405_422e_8449_070C1A3AB79E"/>
 				</tags>
@@ -375,8 +793,77 @@
 					</attribute>
 				</attributes>
 				<operations>
-					<operation xmi:idref="EAID_427F2D76_93AA_44c4_8F24_21BF5144B915" name="createThread" scope="Public">
+					<operation xmi:idref="EAID_6301D746_2018_4e5c_AAF3_2A66571A6AD6" name="onInitialize" scope="Public">
 						<properties position="0"/>
+						<stereotype/>
+						<model ea_guid="{6301D746-2018-4e5c-AAF3-2A66571A6AD6}" ea_localid="467"/>
+						<type type="bool" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_2018_4e5c_AAF3_2A66571A6AD6" visibility="public">
+								<properties pos="0" type="bool" const="false" ea_guid="{RETURNID-2018-4e5c-AAF3-2A66571A6AD6}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_2EB53F5D_5F67_4f02_8D08_4DB2B5E8C34C" name="initThreadPool" scope="Protected">
+						<properties position="1"/>
+						<stereotype/>
+						<model ea_guid="{2EB53F5D-5F67-4f02-8D08-4DB2B5E8C34C}" ea_localid="469"/>
+						<type type="bool" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_5F67_4f02_8D08_4DB2B5E8C34C" visibility="public">
+								<properties pos="0" type="bool" const="false" ea_guid="{RETURNID-5F67-4f02-8D08-4DB2B5E8C34C}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_753EC2C4_2146_4610_84E1_62DE4D98E42C" name="onFinalize" scope="Public">
+						<properties position="2"/>
+						<stereotype/>
+						<model ea_guid="{753EC2C4-2146-4610-84E1-62DE4D98E42C}" ea_localid="468"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_2146_4610_84E1_62DE4D98E42C" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-2146-4610-84E1-62DE4D98E42C}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_427F2D76_93AA_44c4_8F24_21BF5144B915" name="createThread" scope="Public">
+						<properties position="3"/>
 						<stereotype/>
 						<model ea_guid="{427F2D76-93AA-44c4-8F24-21BF5144B915}" ea_localid="191"/>
 						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
@@ -396,7 +883,7 @@
 								<xrefs/>
 							</parameter>
 							<parameter xmi:idref="EAID_63B8E12C_BB68_4962_92F3_CD1AA2ABCDAA" visibility="public">
-								<properties pos="0" type="ecModBusThreadID" const="false" ea_guid="{63B8E12C-BB68-4962-92F3-CD1AA2ABCDAA}"/>
+								<properties pos="0" type="const ecModBusThreadID&amp;" const="false" ea_guid="{63B8E12C-BB68-4962-92F3-CD1AA2ABCDAA}"/>
 								<style/>
 								<styleex/>
 								<documentation/>
@@ -404,7 +891,7 @@
 								<xrefs/>
 							</parameter>
 							<parameter xmi:idref="EAID_4DD3816A_1A3D_481e_9A55_03B297B320DF" visibility="public">
-								<properties pos="1" type="WORK_FUNC" const="false" ea_guid="{4DD3816A-1A3D-481e-9A55-03B297B320DF}"/>
+								<properties pos="1" type="const WORK_FUNC&amp;" const="false" ea_guid="{4DD3816A-1A3D-481e-9A55-03B297B320DF}"/>
 								<style/>
 								<styleex/>
 								<documentation/>
@@ -415,7 +902,7 @@
 						<xrefs/>
 					</operation>
 					<operation xmi:idref="EAID_9215B192_E2F1_4f5f_A2FB_F173BD220B3C" name="destroyThread" scope="Public">
-						<properties position="1"/>
+						<properties position="4"/>
 						<stereotype/>
 						<model ea_guid="{9215B192-E2F1-4f5f-A2FB-F173BD220B3C}" ea_localid="196"/>
 						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
@@ -435,7 +922,7 @@
 								<xrefs/>
 							</parameter>
 							<parameter xmi:idref="EAID_C8AB5138_7546_4395_97A0_D8DA0A2A32D8" visibility="public">
-								<properties pos="0" type="ecModBusThreadID" const="false" ea_guid="{C8AB5138-7546-4395-97A0-D8DA0A2A32D8}"/>
+								<properties pos="0" type="const ecModBusThreadID&amp;" const="false" ea_guid="{C8AB5138-7546-4395-97A0-D8DA0A2A32D8}"/>
 								<style/>
 								<styleex/>
 								<documentation/>
@@ -446,7 +933,7 @@
 						<xrefs/>
 					</operation>
 					<operation xmi:idref="EAID_7F7A2564_0A95_434b_BADE_4843BF5F181D" name="destroyAllThreads" scope="Public">
-						<properties position="2"/>
+						<properties position="5"/>
 						<stereotype/>
 						<model ea_guid="{7F7A2564-0A95-434b-BADE-4843BF5F181D}" ea_localid="197"/>
 						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
@@ -468,132 +955,8 @@
 						</parameters>
 						<xrefs/>
 					</operation>
-					<operation xmi:idref="EAID_9DF8801F_5347_419b_AAA6_DFAFB38F4D38" name="startThread" scope="Public">
-						<properties position="3"/>
-						<stereotype/>
-						<model ea_guid="{9DF8801F-5347-419b-AAA6-DFAFB38F4D38}" ea_localid="195"/>
-						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
-						<behaviour/>
-						<code/>
-						<style/>
-						<styleex/>
-						<documentation/>
-						<tags/>
-						<parameters>
-							<parameter xmi:idref="EAID_RETURNID_5347_419b_AAA6_DFAFB38F4D38" visibility="public">
-								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-5347-419b-AAA6-DFAFB38F4D38}"/>
-								<style/>
-								<styleex/>
-								<documentation/>
-								<tags/>
-								<xrefs/>
-							</parameter>
-							<parameter xmi:idref="EAID_9A09DA10_58BB_44be_9A54_D6D3A48EB0BE" visibility="public">
-								<properties pos="0" type="ecModBusThreadID" const="false" ea_guid="{9A09DA10-58BB-44be-9A54-D6D3A48EB0BE}"/>
-								<style/>
-								<styleex/>
-								<documentation/>
-								<tags/>
-								<xrefs/>
-							</parameter>
-						</parameters>
-						<xrefs/>
-					</operation>
-					<operation xmi:idref="EAID_530FCBC5_707F_4c77_AD8B_D594E6822683" name="stopThread" scope="Public">
-						<properties position="4"/>
-						<stereotype/>
-						<model ea_guid="{530FCBC5-707F-4c77-AD8B-D594E6822683}" ea_localid="198"/>
-						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
-						<behaviour/>
-						<code/>
-						<style/>
-						<styleex/>
-						<documentation/>
-						<tags/>
-						<parameters>
-							<parameter xmi:idref="EAID_RETURNID_707F_4c77_AD8B_D594E6822683" visibility="public">
-								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-707F-4c77-AD8B-D594E6822683}"/>
-								<style/>
-								<styleex/>
-								<documentation/>
-								<tags/>
-								<xrefs/>
-							</parameter>
-							<parameter xmi:idref="EAID_54E22338_402B_4909_BC8F_F0B1BD107108" visibility="public">
-								<properties pos="0" type="ecModBusThreadID" const="false" ea_guid="{54E22338-402B-4909-BC8F-F0B1BD107108}"/>
-								<style/>
-								<styleex/>
-								<documentation/>
-								<tags/>
-								<xrefs/>
-							</parameter>
-						</parameters>
-						<xrefs/>
-					</operation>
-					<operation xmi:idref="EAID_993BAA33_0414_41a2_9318_9E131BDF9F2C" name="pauseThread" scope="Public">
-						<properties position="5"/>
-						<stereotype/>
-						<model ea_guid="{993BAA33-0414-41a2-9318-9E131BDF9F2C}" ea_localid="199"/>
-						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
-						<behaviour/>
-						<code/>
-						<style/>
-						<styleex/>
-						<documentation/>
-						<tags/>
-						<parameters>
-							<parameter xmi:idref="EAID_RETURNID_0414_41a2_9318_9E131BDF9F2C" visibility="public">
-								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-0414-41a2-9318-9E131BDF9F2C}"/>
-								<style/>
-								<styleex/>
-								<documentation/>
-								<tags/>
-								<xrefs/>
-							</parameter>
-							<parameter xmi:idref="EAID_4C0FCA87_5242_4c2f_9A4D_8AB0FDAA74BF" visibility="public">
-								<properties pos="0" type="ecModBusThreadID" const="false" ea_guid="{4C0FCA87-5242-4c2f-9A4D-8AB0FDAA74BF}"/>
-								<style/>
-								<styleex/>
-								<documentation/>
-								<tags/>
-								<xrefs/>
-							</parameter>
-						</parameters>
-						<xrefs/>
-					</operation>
-					<operation xmi:idref="EAID_BD24F55E_A309_43f8_BF96_F4F0DD376A41" name="resumeThread" scope="Public">
-						<properties position="6"/>
-						<stereotype/>
-						<model ea_guid="{BD24F55E-A309-43f8-BF96-F4F0DD376A41}" ea_localid="200"/>
-						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
-						<behaviour/>
-						<code/>
-						<style/>
-						<styleex/>
-						<documentation/>
-						<tags/>
-						<parameters>
-							<parameter xmi:idref="EAID_RETURNID_A309_43f8_BF96_F4F0DD376A41" visibility="public">
-								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-A309-43f8-BF96-F4F0DD376A41}"/>
-								<style/>
-								<styleex/>
-								<documentation/>
-								<tags/>
-								<xrefs/>
-							</parameter>
-							<parameter xmi:idref="EAID_32121553_17E2_44bb_9463_3371987EFBFA" visibility="public">
-								<properties pos="0" type="ecModBusThreadID" const="false" ea_guid="{32121553-17E2-44bb-9463-3371987EFBFA}"/>
-								<style/>
-								<styleex/>
-								<documentation/>
-								<tags/>
-								<xrefs/>
-							</parameter>
-						</parameters>
-						<xrefs/>
-					</operation>
 					<operation xmi:idref="EAID_B933E303_5FEB_4fed_B858_06FDC19FC60D" name="isActive" scope="Public">
-						<properties position="7"/>
+						<properties position="6"/>
 						<stereotype/>
 						<model ea_guid="{B933E303-5FEB-4fed-B858-06FDC19FC60D}" ea_localid="201"/>
 						<type type="bool" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
@@ -613,7 +976,139 @@
 								<xrefs/>
 							</parameter>
 							<parameter xmi:idref="EAID_61C015B6_0EF0_4ada_AAE7_5800BB749E2E" visibility="public">
-								<properties pos="0" type="ecModBusThreadID" const="false" ea_guid="{61C015B6-0EF0-4ada-AAE7-5800BB749E2E}"/>
+								<properties pos="0" type="const ecModBusThreadID&amp;" const="false" ea_guid="{61C015B6-0EF0-4ada-AAE7-5800BB749E2E}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_607532F0_1636_4e80_B330_4233048876BC" name="sendTask" scope="Public">
+						<properties position="7"/>
+						<stereotype/>
+						<model ea_guid="{607532F0-1636-4e80-B330-4233048876BC}" ea_localid="474"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_1636_4e80_B330_4233048876BC" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-1636-4e80-B330-4233048876BC}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_DB59DDF6_170E_4533_A79D_9ED628E9FF3C" visibility="public">
+								<properties pos="0" type="F&amp;&amp;" const="false" ea_guid="{DB59DDF6-170E-4533-A79D-9ED628E9FF3C}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_D54F229F_219F_40f2_B38F_974419D66931" visibility="public">
+								<properties pos="1" type="Args&amp;&amp;..." const="false" ea_guid="{D54F229F-219F-40f2-B38F-974419D66931}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_84ECB34D_70CE_44ee_9171_7051D3DB29F5" name="sendTaskDelayed" scope="Public">
+						<properties position="8"/>
+						<stereotype/>
+						<model ea_guid="{84ECB34D-70CE-44ee-9171-7051D3DB29F5}" ea_localid="475"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_70CE_44ee_9171_7051D3DB29F5" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-70CE-44ee-9171-7051D3DB29F5}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_E3262BEB_DAC6_4946_980D_221542909E09" visibility="public">
+								<properties pos="0" type="const int&amp;" const="false" ea_guid="{E3262BEB-DAC6-4946-980D-221542909E09}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_BB024A2F_56E5_4b01_B6D3_750D11A305DC" visibility="public">
+								<properties pos="1" type="F&amp;&amp;" const="false" ea_guid="{BB024A2F-56E5-4b01-B6D3-750D11A305DC}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_2BEF1058_C0BA_4fd9_B988_AD76EDF81C42" visibility="public">
+								<properties pos="2" type="Args&amp;&amp;..." const="false" ea_guid="{2BEF1058-C0BA-4fd9-B988-AD76EDF81C42}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_1F1FB717_A792_4c81_AA45_5FBD350C680B" name="Instance" scope="Public">
+						<properties position="9"/>
+						<stereotype/>
+						<model ea_guid="{1F1FB717-A792-4c81-AA45-5FBD350C680B}" ea_localid="476"/>
+						<type type="ModBusThreadMonitor*" const="false" static="true" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_A792_4c81_AA45_5FBD350C680B" visibility="public">
+								<properties pos="0" type="ModBusThreadMonitor*" const="false" ea_guid="{RETURNID-A792-4c81-AA45-5FBD350C680B}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_58D5DC87_96CC_4421_B275_C47B1557D30A" name="ModBusThreadPool" scope="Public">
+						<properties position="10"/>
+						<stereotype/>
+						<model ea_guid="{58D5DC87-96CC-4421-B275-C47B1557D30A}" ea_localid="477"/>
+						<type type="ModBusThreadPool*" const="false" static="true" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_96CC_4421_B275_C47B1557D30A" visibility="public">
+								<properties pos="0" type="ModBusThreadPool*" const="false" ea_guid="{RETURNID-96CC-4421-B275-C47B1557D30A}"/>
 								<style/>
 								<styleex/>
 								<documentation/>
@@ -625,15 +1120,449 @@
 					</operation>
 				</operations>
 				<links>
+					<Aggregation xmi:id="EAID_6C6282A6_16D0_41fa_B683_FB860B2BCE2C" start="EAID_17010F5B_4A22_4236_A9CE_466345858219" end="EAID_96941C49_4405_422e_8449_070C1A3AB79E"/>
 					<Aggregation xmi:id="EAID_F8B62EF0_65A5_4652_B494_DA4E0366212B" start="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" end="EAID_96941C49_4405_422e_8449_070C1A3AB79E"/>
+				</links>
+			</element>
+			<element xmi:idref="EAID_17010F5B_4A22_4236_A9CE_466345858219" xmi:type="uml:Class" name="ModBusThreadPool" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="540" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public" stereotype="singleton" isRoot="false" isLeaf="false" isAbstract="false" isActive="false"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-09-20 23:10:35" modified="2025-10-04 17:19:55" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=13959039;BorderColor=-1;BorderWidth=1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags>
+					<tag xmi:id="EAID_AF754732_0DBF_dc0d_AFC7_3E9C4C79A4FE" name="versionInfo" modelElement="EAID_17010F5B_4A22_4236_A9CE_466345858219"/>
+				</tags>
+				<xrefs value="$XREFPROP=$XID={1E77028F-DC0D-4a0b-A319-E14AD92F2E5B}$XID;$NAM=Stereotypes$NAM;$TYP=element property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=singleton;FQName=OWL::singleton;@ENDSTEREO;$DES;$CLT={17010F5B-4A22-4236-A9CE-466345858219}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+				<links>
+					<Aggregation xmi:id="EAID_6C6282A6_16D0_41fa_B683_FB860B2BCE2C" start="EAID_17010F5B_4A22_4236_A9CE_466345858219" end="EAID_96941C49_4405_422e_8449_070C1A3AB79E"/>
+					<Aggregation xmi:id="EAID_752D87B4_260E_4866_832A_D14EA536D24F" start="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578" end="EAID_17010F5B_4A22_4236_A9CE_466345858219"/>
+					<NoteLink xmi:id="EAID_CEA534F6_5C90_45d5_A052_C5B91F8BE673" start="EAID_1E0B703E_A929_45a6_B983_73CE1D24290A" end="EAID_17010F5B_4A22_4236_A9CE_466345858219"/>
+				</links>
+			</element>
+			<element xmi:idref="EAID_8387A0E7_6F4C_4ed9_BE55_323DAA34727F" xmi:type="uml:Class" name="ModBusTimer" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="541" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public" isRoot="false" isLeaf="false" isAbstract="false" isActive="false"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-09-29 22:00:04" modified="2025-09-29 22:00:13" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=16777184;BorderColor=-1;BorderWidth=1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+			</element>
+			<element xmi:idref="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D" xmi:type="uml:Class" name="ModBusTimer" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="544" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public" isRoot="false" isLeaf="false" isAbstract="false" isActive="false"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-10-04 10:49:56" modified="2025-10-04 10:50:03" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=13959039;BorderColor=-1;BorderWidth=1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+				<links>
+					<Aggregation xmi:id="EAID_CC996E1D_8CB0_472e_B248_27277A7ED8C6" start="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D" end="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
+					<NoteLink xmi:id="EAID_E4618D26_454F_49fb_B85F_8D25F18400F6" start="EAID_1E4F9FC6_D463_4fd7_A0AC_618C2E13CF68" end="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D"/>
+				</links>
+			</element>
+			<element xmi:idref="EAID_51E79F51_EF85_4f0d_B399_60BBBD59533A" xmi:type="uml:Class" name="ModBusTimerMonitor" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="543" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public" isRoot="false" isLeaf="false" isAbstract="false" isActive="false"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-10-04 10:48:00" modified="2025-10-04 10:48:12" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=13959039;BorderColor=-1;BorderWidth=1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+			</element>
+			<element xmi:idref="EAID_88E0163E_CBA8_429f_BF25_32875FA8C961" xmi:type="uml:Class" name="ModBusWorker" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="539" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public" isRoot="false" isLeaf="false" isAbstract="false" isActive="false"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-09-20 23:09:54" modified="2025-09-20 23:10:02" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+				<attributes>
+					<attribute xmi:idref="EAID_92E7F2AA_EFD4_486c_A3DD_CA612548CA5F" name="m_threadId" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="121" ea_guid="{92E7F2AA-EFD4-486c-A3DD-CA612548CA5F}"/>
+						<properties type="ecModBusThreadID" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="0"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_D3AC8138_2121_4b9d_95F7_87C2A31F2E1C" name="m_job" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="122" ea_guid="{D3AC8138-2121-4b9d-95F7-87C2A31F2E1C}"/>
+						<properties type="WORK_FUNC" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="1"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_3709A17A_3B68_4800_B7AC_685088DD188C" name="m_bIsActive" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="123" ea_guid="{3709A17A-3B68-4800-B7AC-685088DD188C}"/>
+						<properties type="bool" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="2"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_AD56D644_5CE4_4865_A858_CA011CB19F47" name="m_lock" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="124" ea_guid="{AD56D644-5CE4-4865-A858-CA011CB19F47}"/>
+						<properties type="std::mutex" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="3"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_F8B42672_260A_4ca8_B870_D57D158D7A34" name="m_bPauseFlag" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="125" ea_guid="{F8B42672-260A-4ca8-B870-D57D158D7A34}"/>
+						<properties type="std::automic&lt;bool&gt;" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="4"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_E1504D50_2BFF_40e7_9995_0626FB6059FD" name="m_bStopFlag" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="126" ea_guid="{E1504D50-2BFF-40e7-9995-0626FB6059FD}"/>
+						<properties type="std::automic&lt;bool&gt;" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="5"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_91C437C7_9185_47a8_972B_B8424F6D56D4" name="m_cv" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="127" ea_guid="{91C437C7-9185-47a8-972B-B8424F6D56D4}"/>
+						<properties type="std::condition_variable" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="6"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+				</attributes>
+				<operations>
+					<operation xmi:idref="EAID_0CF89820_842C_4c90_A6D5_4E8ED3628A1A" name="getThreadId" scope="Public">
+						<properties position="0"/>
+						<stereotype/>
+						<model ea_guid="{0CF89820-842C-4c90-A6D5-4E8ED3628A1A}" ea_localid="454"/>
+						<type type="ecModBusThreadID" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_842C_4c90_A6D5_4E8ED3628A1A" visibility="public">
+								<properties pos="0" type="ecModBusThreadID" const="false" ea_guid="{RETURNID-842C-4c90-A6D5-4E8ED3628A1A}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_E4840F9D_91DA_41d4_8FAE_447091F67EBE" name="run" scope="Protected">
+						<properties position="0"/>
+						<stereotype/>
+						<model ea_guid="{E4840F9D-91DA-41d4-8FAE-447091F67EBE}" ea_localid="455"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_91DA_41d4_8FAE_447091F67EBE" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-91DA-41d4-8FAE-447091F67EBE}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+				</operations>
+			</element>
+			<element xmi:idref="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578" xmi:type="uml:Class" name="ModBusWorker" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="542" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Class" nType="0" scope="public" isRoot="false" isLeaf="false" isAbstract="false" isActive="false"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-10-02 23:39:52" modified="2025-10-02 23:40:00" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+				<attributes>
+					<attribute xmi:idref="EAID_F2CF18F6_9E88_4058_92A9_10D4D4C973F1" name="m_workerId" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="142" ea_guid="{F2CF18F6-9E88-4058-92A9-10D4D4C973F1}"/>
+						<properties type="uint32_t" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="0"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_08B19DBA_2292_4c9c_A975_86E92743B4D5" name="m_bIsPaused" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="151" ea_guid="{08B19DBA-2292-4c9c-A975-86E92743B4D5}"/>
+						<properties type="bool" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="1"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_517531CB_D593_4815_87CA_373AD26DADDB" name="m_bIsStopped" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="152" ea_guid="{517531CB-D593-4815-87CA-373AD26DADDB}"/>
+						<properties type="bool" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="2"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_D2CFF044_7F04_4261_A732_74D3FA45D5B6" name="m_waitCondition" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="153" ea_guid="{D2CFF044-7F04-4261-A732-74D3FA45D5B6}"/>
+						<properties type="std::condition_variable" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="3"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_17B14F4B_73E1_49df_AF4F_E535357F48E0" name="m_job" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="154" ea_guid="{17B14F4B-73E1-49df-AF4F-E535357F48E0}"/>
+						<properties type="WORK_FUNC" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="4"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+					<attribute xmi:idref="EAID_8F5637C7_B596_4262_8AB1_897439104A46" name="m_idleLock" scope="Private">
+						<initial/>
+						<documentation/>
+						<model ea_localid="155" ea_guid="{8F5637C7-B596-4262-8AB1-897439104A46}"/>
+						<properties type="std::mutex" collection="false" static="0" duplicates="0" changeability="changeable"/>
+						<coords ordered="0"/>
+						<containment containment="Not Specified" position="5"/>
+						<stereotype/>
+						<bounds lower="1" upper="1"/>
+						<options/>
+						<style/>
+						<styleex value="volatile=0;"/>
+						<tags/>
+						<xrefs/>
+					</attribute>
+				</attributes>
+				<operations>
+					<operation xmi:idref="EAID_933CE0DD_43AC_4886_9853_256550C13DCB" name="getThreadId" scope="Public">
+						<properties position="0"/>
+						<stereotype/>
+						<model ea_guid="{933CE0DD-43AC-4886-9853-256550C13DCB}" ea_localid="478"/>
+						<type type="uint32_t" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_43AC_4886_9853_256550C13DCB" visibility="public">
+								<properties pos="0" type="uint32_t" const="false" ea_guid="{RETURNID-43AC-4886-9853-256550C13DCB}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_551BA4C2_AEB1_4a51_824D_0670670EEBC6" name="doTask" scope="Protected">
+						<properties position="1"/>
+						<stereotype/>
+						<model ea_guid="{551BA4C2-AEB1-4a51-824D-0670670EEBC6}" ea_localid="483"/>
+						<type type="void" const="false" static="false" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_AEB1_4a51_824D_0670670EEBC6" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-AEB1-4a51-824D-0670670EEBC6}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_A26EB4CE_B157_46d4_BC14_561AA59A5BC5" name="ModBusWorker" scope="Public">
+						<properties position="2"/>
+						<stereotype stereotype="constructor"/>
+						<model ea_guid="{A26EB4CE-B157-46d4-BC14-561AA59A5BC5}" ea_localid="480"/>
+						<type type="void" const="false" static="false" stereotype="constructor" isAbstract="false" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_B157_46d4_BC14_561AA59A5BC5" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-B157-46d4-BC14-561AA59A5BC5}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_001B2089_304F_4bc3_8B38_DB542057C2CF" visibility="public">
+								<properties pos="0" type="const uint32_t&amp;" const="false" ea_guid="{001B2089-304F-4bc3-8B38-DB542057C2CF}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+							<parameter xmi:idref="EAID_C60AC306_ADA7_4a1c_82C1_B1EE3213F665" visibility="public">
+								<properties pos="1" type="const WORK_FUNC&amp;" const="false" ea_guid="{C60AC306-ADA7-4a1c-82C1-B1EE3213F665}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs/>
+					</operation>
+					<operation xmi:idref="EAID_7F417A85_B10C_4293_B393_EA78733ACEC3" name="run" scope="Protected">
+						<properties position="3"/>
+						<stereotype stereotype="override Qt Framework"/>
+						<model ea_guid="{7F417A85-B10C-4293-B393-EA78733ACEC3}" ea_localid="489"/>
+						<type type="void" const="false" static="false" stereotype="override Qt Framework" isAbstract="true" synchronised="0" concurrency="Sequential" pure="0" isQuery="false"/>
+						<behaviour/>
+						<code/>
+						<style/>
+						<styleex/>
+						<documentation/>
+						<tags/>
+						<parameters>
+							<parameter xmi:idref="EAID_RETURNID_B10C_4293_B393_EA78733ACEC3" visibility="public">
+								<properties pos="0" type="void" const="false" ea_guid="{RETURNID-B10C-4293-B393-EA78733ACEC3}"/>
+								<style/>
+								<styleex/>
+								<documentation/>
+								<tags/>
+								<xrefs/>
+							</parameter>
+						</parameters>
+						<xrefs value="$XREFPROP=$XID={E134EA80-E3FA-43f3-A7BE-7FFB11ECA3DE}$XID;$NAM=Stereotypes$NAM;$TYP=operation property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=override Qt Framework;GUID={8836E66F-F6EF-46ca-8BCE-222EA8C2118A};@ENDSTEREO;$DES;$CLT={7F417A85-B10C-4293-B393-EA78733ACEC3}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
+					</operation>
+				</operations>
+				<links>
+					<Aggregation xmi:id="EAID_752D87B4_260E_4866_832A_D14EA536D24F" start="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578" end="EAID_17010F5B_4A22_4236_A9CE_466345858219"/>
+					<Generalization xmi:id="EAID_984037D0_0020_4023_958A_E707867C5859" start="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578" end="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67"/>
+					<NoteLink xmi:id="EAID_95B209D0_6E8A_4004_8379_6E00426510FE" start="EAID_8F863333_C992_40d3_8FAD_F309B24900D6" end="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578"/>
 				</links>
 			</element>
 			<element xmi:idref="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67" xmi:type="uml:Class" name="QThread" scope="public">
 				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="226" ea_eleType="element"/>
 				<properties isSpecification="false" sType="Class" nType="0" scope="public" stereotype="Qt Framework" isRoot="false" isLeaf="false" isAbstract="false" isActive="false"/>
-				<project author="Admin" version="1.0" phase="1.0" created="2025-03-15 08:16:14" modified="2025-03-15 08:24:05" complexity="1" status="Proposed"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-03-15 08:16:14" modified="2025-08-18 20:34:59" complexity="1" status="Proposed"/>
 				<code gentype="Java"/>
-				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<style appearance="BackColor=3145645;BorderColor=-1;BorderWidth=1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
 				<tags/>
 				<xrefs value="$XREFPROP=$XID={789D0CF0-1911-4ea2-A5D5-B1ECD0114A03}$XID;$NAM=Stereotypes$NAM;$TYP=element property$TYP;$VIS=Public$VIS;$PAR=0$PAR;$DES=@STEREO;Name=Qt Framework;GUID={91E1EEAE-98E9-4a3e-987A-4983AF7DE550};@ENDSTEREO;$DES;$CLT={6658BE72-79A0-43e4-96BE-82BAA6807B67}$CLT;$SUP=&lt;none&gt;$SUP;$ENDXREF;"/>
 				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
@@ -663,43 +1592,103 @@
 					</operation>
 				</operations>
 				<links>
-					<Realisation xmi:id="EAID_5BE3F81B_F29B_4906_AB00_A1A268C4AE56" start="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" end="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67"/>
+					<Generalization xmi:id="EAID_984037D0_0020_4023_958A_E707867C5859" start="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578" end="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67"/>
+					<Generalization xmi:id="EAID_E5DDF547_B167_4ec0_9AFD_C2F7589E0B3B" start="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" end="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67"/>
 				</links>
 			</element>
-			<element xmi:idref="EAID_80239135_6393_4a7a_8718_297CD7862C0D" xmi:type="uml:Requirement" name="Requirement1" scope="public">
-				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="231" ea_eleType="element"/>
-				<properties isSpecification="false" sType="Requirement" nType="0" scope="public"/>
-				<project author="Admin" version="1.0" phase="1.0" created="2025-03-15 10:02:52" modified="2025-03-15 10:02:52" complexity="1" status="Proposed" difficulty="Medium" priority="Medium"/>
+			<element xmi:idref="EAID_0CF463CE_E29B_4873_9C0A_8C1544FB9C26" xmi:type="uml:Artifact" name="Artifact1" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="508" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Artifact" nType="0" scope="public" isRoot="false" isLeaf="false" isAbstract="false"/>
+				<project author="vu.chu" version="1.0" phase="1.0" created="2025-08-18 20:33:51" modified="2025-08-18 20:33:51" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+			</element>
+			<element xmi:idref="EAID_1C7A3E23_02F4_4658_A317_8A2EF892A8B3" xmi:type="uml:Artifact" name="Artifact2" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="510" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Artifact" nType="0" scope="public" isRoot="false" isLeaf="false" isAbstract="false"/>
+				<project author="vu.chu" version="1.0" phase="1.0" created="2025-08-18 20:34:20" modified="2025-08-18 20:34:20" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+			</element>
+			<element xmi:idref="EAID_0D340D15_9726_418f_BE0F_C99C2DAD666A" xmi:type="uml:Constraint" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="507" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Constraint" nType="0" scope="public"/>
+				<project author="vu.chu" version="1.0" phase="1.0" created="2025-08-18 20:33:37" modified="2025-08-18 20:33:37" complexity="1" status="Proposed"/>
 				<code gentype="&lt;none&gt;"/>
 				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
 				<tags/>
 				<xrefs/>
 				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
 			</element>
-			<element xmi:idref="EAID_93B4A971_224A_464f_B11C_3FCE4B179962" xmi:type="uml:Text" scope="public">
-				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="230" ea_eleType="element"/>
+			<element xmi:idref="EAID_D6AD29E7_BD92_457f_B635_53EB0EB93522" xmi:type="uml:Text" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="509" ea_eleType="element"/>
 				<properties isSpecification="false" sType="Text" nType="76" scope="public"/>
-				<project author="Admin" version="1.0" phase="1.0" created="2025-03-15 10:02:33" modified="2025-03-15 10:02:33" complexity="1" status="Proposed"/>
+				<project author="vu.chu" version="1.0" phase="1.0" created="2025-08-18 20:34:09" modified="2025-08-18 20:34:09" complexity="1" status="Proposed"/>
 				<code gentype="&lt;none&gt;"/>
 				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
 				<tags/>
 				<xrefs/>
 				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
 			</element>
-			<element xmi:idref="EAID_79B43F47_FF79_4795_B460_41C7F8E06A87" xmi:type="uml:Text" scope="public">
-				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="232" ea_eleType="element"/>
-				<properties isSpecification="false" sType="Text" nType="18" scope="public"/>
-				<project author="Admin" version="1.0" phase="1.0" created="2025-03-15 10:03:02" modified="2025-03-15 10:03:02" complexity="1" status="Proposed"/>
+			<element xmi:idref="EAID_236A575F_3BD7_4371_947D_58D39FDD636B" xmi:type="uml:Enumeration" name="Enumeration1" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="547" ea_eleType="element"/>
+				<properties isSpecification="false" sType="Enumeration" nType="0" scope="public" isRoot="false" isLeaf="false" isAbstract="false"/>
+				<project author="vu.chu" version="1.0" phase="1.0" created="2025-10-04 17:23:38" modified="2025-10-04 17:23:38" complexity="1" status="Proposed"/>
+				<code gentype="Java"/>
+				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+			</element>
+			<element xmi:idref="EAID_1E0B703E_A929_45a6_B983_73CE1D24290A" xmi:type="uml:Note" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="546" ea_eleType="element"/>
+				<properties documentation="&lt;font color=&quot;#ff0000&quot;&gt;&lt;b&gt;TBD&lt;/b&gt;&lt;/font&gt;" isSpecification="false" sType="Note" nType="0" scope="public"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-10-04 17:21:04" modified="2025-10-04 17:21:57" complexity="1" status="Proposed"/>
 				<code gentype="&lt;none&gt;"/>
 				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
 				<tags/>
 				<xrefs/>
 				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+				<links>
+					<NoteLink xmi:id="EAID_CEA534F6_5C90_45d5_A052_C5B91F8BE673" start="EAID_1E0B703E_A929_45a6_B983_73CE1D24290A" end="EAID_17010F5B_4A22_4236_A9CE_466345858219"/>
+				</links>
+			</element>
+			<element xmi:idref="EAID_1E4F9FC6_D463_4fd7_A0AC_618C2E13CF68" xmi:type="uml:Note" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="545" ea_eleType="element"/>
+				<properties documentation="&lt;font color=&quot;#008000&quot;&gt;/*&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt;* Access through ModBusTimerMonitor&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt;*/&lt;/font&gt;" isSpecification="false" sType="Note" nType="0" scope="public"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-10-04 10:51:21" modified="2025-10-04 10:51:57" complexity="1" status="Proposed"/>
+				<code gentype="&lt;none&gt;"/>
+				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+				<links>
+					<NoteLink xmi:id="EAID_E4618D26_454F_49fb_B85F_8D25F18400F6" start="EAID_1E4F9FC6_D463_4fd7_A0AC_618C2E13CF68" end="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D"/>
+				</links>
+			</element>
+			<element xmi:idref="EAID_8F863333_C992_40d3_8FAD_F309B24900D6" xmi:type="uml:Note" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="549" ea_eleType="element"/>
+				<properties documentation="&lt;font color=&quot;#ff0000&quot;&gt;&lt;b&gt;TBD&lt;/b&gt;&lt;/font&gt;" isSpecification="false" sType="Note" nType="0" scope="public"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-10-04 17:26:52" modified="2025-10-04 17:21:57" complexity="1" status="Proposed"/>
+				<code gentype="&lt;none&gt;"/>
+				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+				<links>
+					<NoteLink xmi:id="EAID_95B209D0_6E8A_4004_8379_6E00426510FE" start="EAID_8F863333_C992_40d3_8FAD_F309B24900D6" end="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578"/>
+				</links>
 			</element>
 			<element xmi:idref="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9" xmi:type="uml:Note" scope="public">
 				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="227" ea_eleType="element"/>
-				<properties documentation="// Constructor and Destructor&#xA;class SCPSThread : public QThread&#xA;{&#xA;   &lt;b&gt; friend class SCPSThreadMonitor;&lt;/b&gt;&#xA;public:&#xA;   &lt;b&gt; SCPSThread(WORK_FUNC, const ecModBusThreadID&amp;amp; _threadId = ecModBusThreadID::UNKNOWN);&lt;/b&gt;&#xA;    virtual ~SCPSThread() = default;&#xA;&#xA;// WORK_FUNC is a function pointer, define as:&#xA;&lt;b&gt;using WORK_FUNC = std::function&amp;lt;void()&amp;gt;;&lt;/b&gt;" isSpecification="false" sType="Note" nType="0" scope="public"/>
-				<project author="Admin" version="1.0" phase="1.0" created="2025-03-15 08:18:19" modified="2025-03-15 08:22:22" complexity="1" status="Proposed"/>
+				<properties documentation="&lt;font color=&quot;#008000&quot;&gt;/*&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * ModBusThread&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * ------------&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * A dedicated thread wrapper used within the Modbus application to isolate&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * backend processing and timer execution from the main (UI) thread.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * Responsibilities:&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Encapsulates a QThread instance, providing a managed execution context&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    for Modbus-related objects (e.g., ModBusTimer, ModBusTimerMonitor).&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Ensures Modbus operations run asynchronously without blocking the UI.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Offers a controlled lifecycle for starting, stopping, and monitoring&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    Modbus worker tasks.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; * Design notes:&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Inherits from QThread (or manages a QThread internally) to leverage Qt’s&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    event loop and queued connection mechanisms.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Acts as the execution domain for Modbus components that rely on timers,&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    signals/slots, or asynchronous I/O.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *  - Typically used by ModBusTimerMonitor to host timers in a safe,&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; *    thread-isolated environment.&lt;/font&gt;&#xA;&lt;font color=&quot;#008000&quot;&gt; */&lt;/font&gt;" isSpecification="false" sType="Note" nType="0" scope="public"/>
+				<project author="Admin" version="1.0" phase="1.0" created="2025-03-15 08:18:19" modified="2025-09-20 23:09:04" complexity="1" status="Proposed"/>
 				<code gentype="&lt;none&gt;"/>
 				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
 				<tags/>
@@ -709,16 +1698,63 @@
 					<NoteLink xmi:id="EAID_882CB84C_0543_45ba_BF00_1B90EE9F84A3" start="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9" end="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
 				</links>
 			</element>
+			<element xmi:idref="EAID_DF5C7506_E1B9_4a14_9BBD_3A672F5F2FD7" xmi:type="uml:Note" scope="public">
+				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" tpos="0" ea_localid="548" ea_eleType="element"/>
+				<properties documentation="&lt;font color=&quot;#0000ff&quot;&gt;enum&lt;/font&gt; &lt;font color=&quot;#0000ff&quot;&gt;class&lt;/font&gt; &lt;font color=&quot;#2b91af&quot;&gt;ecModBusThreadId&lt;/font&gt;&#xA;{&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;NONE&lt;/font&gt; = -1,&#xA;	&lt;font color=&quot;#008000&quot;&gt;/* Core Thread Zone*/&lt;/font&gt;&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;MODBUSTHREAD_BACKEND&lt;/font&gt;,&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;MODBUSTHREAD_TIMER&lt;/font&gt;,&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;MODBUSTHREAD_DELAYED_EVENT&lt;/font&gt;,&#xA;	&lt;font color=&quot;#008000&quot;&gt;/* Service Thread Zone*/&lt;/font&gt;&#xA;	&lt;font color=&quot;#2f4f4f&quot;&gt;MAX&lt;/font&gt;&#xA;};&#xA;" isSpecification="false" sType="Note" nType="0" scope="public"/>
+				<project author="vu.chu" version="1.0" phase="1.0" created="2025-10-04 17:23:57" modified="2025-10-04 17:26:28" complexity="1" status="Proposed"/>
+				<code gentype="&lt;none&gt;"/>
+				<style appearance="BackColor=-1;BorderColor=-1;BorderWidth=-1;FontColor=-1;VSwimLanes=1;HSwimLanes=1;BorderStyle=0;"/>
+				<tags/>
+				<xrefs/>
+				<extendedProperties tagged="0" package_name="ModBusThreadMonitor"/>
+				<links>
+					<NoteLink xmi:id="EAID_5D9D617C_5F2E_402d_A456_6237429E93D1" start="EAID_DF5C7506_E1B9_4a14_9BBD_3A672F5F2FD7" end="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42"/>
+				</links>
+			</element>
 		</elements>
 		<connectors>
-			<connector xmi:idref="EAID_5BE3F81B_F29B_4906_AB00_A1A268C4AE56">
+			<connector xmi:idref="EAID_C059A447_F989_4600_84AD_5CA27AE6EDC1">
+				<source xmi:idref="EAID_88308473_470A_47e0_B89B_308A6C39D2FF">
+					<model ea_localid="538" type="Class" name="ModBusTask"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type multiplicity="0..*" aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Navigable;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42">
+					<model ea_localid="225" type="Class" name="ModBusThead"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type multiplicity="1" aggregation="shared" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Unspecified;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="481"/>
+				<properties ea_type="Aggregation" subtype="Weak" direction="Source -&gt; Destination"/>
+				<modifiers isRoot="false" isLeaf="false"/>
+				<documentation/>
+				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
+				<labels lb="0..*" rb="1"/>
+				<extendedProperties virtualInheritance="0"/>
+				<style/>
+				<xrefs/>
+				<tags/>
+			</connector>
+			<connector xmi:idref="EAID_E5DDF547_B167_4ec0_9AFD_C2F7589E0B3B">
 				<source xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42">
 					<model ea_localid="225" type="Class" name="ModBusThead"/>
 					<role visibility="Public" targetScope="instance"/>
 					<type aggregation="none" containment="Unspecified"/>
 					<constraints/>
 					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
-					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Non-Navigable;"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
 					<documentation/>
 					<xrefs/>
 					<tags/>
@@ -729,13 +1765,13 @@
 					<type aggregation="none" containment="Unspecified"/>
 					<constraints/>
 					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
-					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Navigable;"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
 					<documentation/>
 					<xrefs/>
 					<tags/>
 				</target>
-				<model ea_localid="213"/>
-				<properties ea_type="Realisation" direction="Source -&gt; Destination"/>
+				<model ea_localid="486"/>
+				<properties ea_type="Generalization" direction="Source -&gt; Destination"/>
 				<parameterSubstitutions/>
 				<documentation/>
 				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
@@ -779,6 +1815,40 @@
 				<xrefs/>
 				<tags/>
 			</connector>
+			<connector xmi:idref="EAID_5D9D617C_5F2E_402d_A456_6237429E93D1">
+				<source xmi:idref="EAID_DF5C7506_E1B9_4a14_9BBD_3A672F5F2FD7">
+					<model ea_localid="548" type="Note"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42">
+					<model ea_localid="225" type="Class" name="ModBusThead"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="484"/>
+				<properties ea_type="NoteLink" direction="Source -&gt; Destination"/>
+				<modifiers isRoot="false" isLeaf="false"/>
+				<documentation/>
+				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
+				<labels/>
+				<extendedProperties virtualInheritance="0"/>
+				<style/>
+				<xrefs/>
+				<tags/>
+			</connector>
 			<connector xmi:idref="EAID_882CB84C_0543_45ba_BF00_1B90EE9F84A3">
 				<source xmi:idref="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9">
 					<model ea_localid="227" type="Note"/>
@@ -813,48 +1883,377 @@
 				<xrefs/>
 				<tags/>
 			</connector>
+			<connector xmi:idref="EAID_CC996E1D_8CB0_472e_B248_27277A7ED8C6">
+				<source xmi:idref="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D">
+					<model ea_localid="544" type="Class" name="ModBusTimer"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type multiplicity="1" aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Navigable;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42">
+					<model ea_localid="225" type="Class" name="ModBusThead"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type multiplicity="1" aggregation="shared" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Unspecified;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="478"/>
+				<properties ea_type="Aggregation" subtype="Weak" direction="Source -&gt; Destination"/>
+				<modifiers isRoot="false" isLeaf="false"/>
+				<documentation/>
+				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
+				<labels lb="1" rb="1"/>
+				<extendedProperties virtualInheritance="0"/>
+				<style/>
+				<xrefs/>
+				<tags/>
+			</connector>
+			<connector xmi:idref="EAID_6C6282A6_16D0_41fa_B683_FB860B2BCE2C">
+				<source xmi:idref="EAID_17010F5B_4A22_4236_A9CE_466345858219">
+					<model ea_localid="540" type="Class" name="ModBusThreadPool"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type multiplicity="1" aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Navigable;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_96941C49_4405_422e_8449_070C1A3AB79E">
+					<model ea_localid="223" type="Class" name="ModBusThreadMonitor"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type multiplicity="1" aggregation="shared" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Unspecified;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="482"/>
+				<properties ea_type="Aggregation" subtype="Weak" direction="Source -&gt; Destination"/>
+				<modifiers isRoot="false" isLeaf="false"/>
+				<documentation/>
+				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
+				<labels lb="1" rb="1"/>
+				<extendedProperties virtualInheritance="0"/>
+				<style/>
+				<xrefs/>
+				<tags/>
+			</connector>
+			<connector xmi:idref="EAID_752D87B4_260E_4866_832A_D14EA536D24F">
+				<source xmi:idref="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578">
+					<model ea_localid="542" type="Class" name="ModBusWorker"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type multiplicity="0..*" aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Navigable;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_17010F5B_4A22_4236_A9CE_466345858219">
+					<model ea_localid="540" type="Class" name="ModBusThreadPool"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type multiplicity="1" aggregation="composite" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;Owned=0;Navigable=Unspecified;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="488"/>
+				<properties ea_type="Aggregation" subtype="Strong" direction="Source -&gt; Destination"/>
+				<modifiers isRoot="false" isLeaf="false"/>
+				<documentation/>
+				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
+				<labels lb="0..*" rb="1"/>
+				<extendedProperties virtualInheritance="0"/>
+				<style/>
+				<xrefs/>
+				<tags/>
+			</connector>
+			<connector xmi:idref="EAID_CEA534F6_5C90_45d5_A052_C5B91F8BE673">
+				<source xmi:idref="EAID_1E0B703E_A929_45a6_B983_73CE1D24290A">
+					<model ea_localid="546" type="Note"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_17010F5B_4A22_4236_A9CE_466345858219">
+					<model ea_localid="540" type="Class" name="ModBusThreadPool"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="483"/>
+				<properties ea_type="NoteLink" direction="Source -&gt; Destination"/>
+				<modifiers isRoot="false" isLeaf="false"/>
+				<documentation/>
+				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
+				<labels/>
+				<extendedProperties virtualInheritance="0"/>
+				<style/>
+				<xrefs/>
+				<tags/>
+			</connector>
+			<connector xmi:idref="EAID_E4618D26_454F_49fb_B85F_8D25F18400F6">
+				<source xmi:idref="EAID_1E4F9FC6_D463_4fd7_A0AC_618C2E13CF68">
+					<model ea_localid="545" type="Note"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D">
+					<model ea_localid="544" type="Class" name="ModBusTimer"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="479"/>
+				<properties ea_type="NoteLink" direction="Source -&gt; Destination"/>
+				<modifiers isRoot="false" isLeaf="false"/>
+				<documentation/>
+				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
+				<labels/>
+				<extendedProperties virtualInheritance="0"/>
+				<style/>
+				<xrefs/>
+				<tags/>
+			</connector>
+			<connector xmi:idref="EAID_984037D0_0020_4023_958A_E707867C5859">
+				<source xmi:idref="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578">
+					<model ea_localid="542" type="Class" name="ModBusWorker"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67">
+					<model ea_localid="226" type="Class" name="QThread"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="487"/>
+				<properties ea_type="Generalization" direction="Source -&gt; Destination"/>
+				<parameterSubstitutions/>
+				<documentation/>
+				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
+				<labels/>
+				<extendedProperties virtualInheritance="0"/>
+				<style/>
+				<xrefs/>
+				<tags/>
+			</connector>
+			<connector xmi:idref="EAID_95B209D0_6E8A_4004_8379_6E00426510FE">
+				<source xmi:idref="EAID_8F863333_C992_40d3_8FAD_F309B24900D6">
+					<model ea_localid="549" type="Note"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="false"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</source>
+				<target xmi:idref="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578">
+					<model ea_localid="542" type="Class" name="ModBusWorker"/>
+					<role visibility="Public" targetScope="instance"/>
+					<type aggregation="none" containment="Unspecified"/>
+					<constraints/>
+					<modifiers isOrdered="false" changeable="none" isNavigable="true"/>
+					<style value="Union=0;Derived=0;AllowDuplicates=0;"/>
+					<documentation/>
+					<xrefs/>
+					<tags/>
+				</target>
+				<model ea_localid="485"/>
+				<properties ea_type="NoteLink" direction="Source -&gt; Destination"/>
+				<modifiers isRoot="false" isLeaf="false"/>
+				<documentation/>
+				<appearance linemode="3" linecolor="-1" linewidth="0" seqno="0" headStyle="0" lineStyle="0"/>
+				<labels/>
+				<extendedProperties virtualInheritance="0"/>
+				<style/>
+				<xrefs/>
+				<tags/>
+			</connector>
 		</connectors>
 		<primitivetypes>
 			<packagedElement xmi:type="uml:Package" xmi:id="EAPrimitiveTypesPackage" name="EA_PrimitiveTypes_Package">
 				<packagedElement xmi:type="uml:Package" xmi:id="EAJavaTypesPackage" name="EA_Java_Types_Package">
-					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_ecModBusThreadID" name="ecModBusThreadID"/>
 					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_WORK_FUNC" name="WORK_FUNC"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_std__chrono__steady_clock__time_point" name="std::chrono::steady_clock::time_point"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_void" name="void"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_uint64_t" name="uint64_t"/>
 					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_bool" name="bool"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_ecModBusThreadID" name="ecModBusThreadID"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_std__queue_WORK_FUNC_" name="std::queue&lt;WORK_FUNC&gt;"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_QObject_" name="QObject*"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_const_WORK_FUNC_" name="const WORK_FUNC&amp;"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_F__" name="F&amp;&amp;"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_Args__..." name="Args&amp;&amp;..."/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_const_int_" name="const int&amp;"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_const_ecModBusThreadID_" name="const ecModBusThreadID&amp;"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_std__unordered_map_ecModBusThreadID__ModBusThread__" name="std::unordered_map&lt;ecModBusThreadID, ModBusThread*&gt;"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_ModBusThreadMonitor_" name="ModBusThreadMonitor*"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_ModBusThreadPool_" name="ModBusThreadPool*"/>
 					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_std__mutex" name="std::mutex"/>
 					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_std__automic_bool_" name="std::automic&lt;bool&gt;"/>
 					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_std__condition_variable" name="std::condition_variable"/>
-					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_void" name="void"/>
-					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_std__unordered_map_ecModBusThreadID__ModBusThread__" name="std::unordered_map&lt;ecModBusThreadID, ModBusThread*&gt;"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_uint32_t" name="uint32_t"/>
+					<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_const_uint32_t_" name="const uint32_t&amp;"/>
 				</packagedElement>
 			</packagedElement>
 		</primitivetypes>
 		<profiles>
-			<uml:Profile xmlns:uml="http://www.omg.org/spec/UML/20161101" xmlns:xmi="http://www.omg.org/spec/XMI/20161101" xmi:id="thecustomprofile" nsPrefix="thecustomprofile" name="thecustomprofile" metamodelReference="mmref01">
+			<uml:Profile xmlns:uml="http://www.omg.org/spec/UML/20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmi:id="thecustomprofile" nsPrefix="thecustomprofile" name="thecustomprofile" metamodelReference="mmref01">
 				<ownedComment xmi:type="uml:Comment" xmi:id="comment01" annotatedElement="thecustomprofile">
 					<body> Version:1.0</body>
 				</ownedComment>
 				<packageImport xmi:id="mmref01">
-					<importedPackage href="http://www.omg.org/spec/UML/20161101"/>
+					<importedPackage href="http://www.omg.org/spec/UML/20110701"/>
 				</packageImport>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="Qt Framework" name="Qt Framework">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="Qt Framework-base_Class" name="base_Class" association="Class_Qt Framework">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Class"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Class"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Class_Qt Framework" name="A_Class_Qt Framework" memberEnd="extension_Qt Framework Qt Framework-base_Class">
 					<ownedEnd xmi:id="extension_Qt Framework" name="extension_Qt Framework" type="Qt Framework" isComposite="true" lower="0" upper="1" memberEnd="extension_Qt Framework Qt Framework-base_Class"/>
 				</packagedElement>
+				<packagedElement xmi:type="uml:Stereotype" xmi:id="override Qt Framework" name="override Qt Framework">
+					<ownedAttribute xmi:type="uml:Property" xmi:id="override Qt Framework-base_Operation" name="base_Operation" association="Operation_override Qt Framework">
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Operation"/>
+					</ownedAttribute>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Extension" xmi:id="Operation_override Qt Framework" name="A_Operation_override Qt Framework" memberEnd="extension_override Qt Framework override Qt Framework-base_Operation">
+					<ownedEnd xmi:id="extension_override Qt Framework" name="extension_override Qt Framework" type="override Qt Framework" isComposite="true" lower="0" upper="1" memberEnd="extension_override Qt Framework override Qt Framework-base_Operation"/>
+				</packagedElement>
 			</uml:Profile>
-			<uml:Profile xmlns:uml="http://www.omg.org/spec/UML/20161101" xmlns:xmi="http://www.omg.org/spec/XMI/20161101" xmi:id="972EE026-3" nsPrefix="OWL" name="OWL" metamodelReference="mmref01">
+			<uml:Profile xmlns:uml="http://www.omg.org/spec/UML/20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmi:id="4CDC65D0-D" nsPrefix="Delphi" name="Delphi" metamodelReference="mmref01">
+				<ownedComment xmi:type="uml:Comment" xmi:id="comment01" annotatedElement="4CDC65D0-D">
+					<body>Delphi Version:1.0</body>
+				</ownedComment>
+				<packageImport xmi:id="mmref01">
+					<importedPackage href="http://www.omg.org/spec/UML/20110701"/>
+				</packageImport>
+				<packagedElement xmi:type="uml:Stereotype" xmi:id="operator" name="operator">
+					<ownedAttribute xmi:type="uml:Property" xmi:id="operator-base_Operation" name="base_Operation" association="Operation_operator">
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Operation"/>
+					</ownedAttribute>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Extension" xmi:id="Operation_operator" name="A_Operation_operator" memberEnd="extension_operator operator-base_Operation">
+					<ownedEnd xmi:id="extension_operator" name="extension_operator" type="operator" isComposite="true" lower="0" upper="1" memberEnd="extension_operator operator-base_Operation"/>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Stereotype" xmi:id="object" name="object">
+					<ownedAttribute xmi:type="uml:Property" xmi:id="object-base_Class" name="base_Class" association="Class_object">
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Class"/>
+					</ownedAttribute>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Extension" xmi:id="Class_object" name="A_Class_object" memberEnd="extension_object object-base_Class">
+					<ownedEnd xmi:id="extension_object" name="extension_object" type="object" isComposite="true" lower="0" upper="1" memberEnd="extension_object object-base_Class"/>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Stereotype" xmi:id="metaclass" name="metaclass">
+					<ownedAttribute xmi:type="uml:Property" xmi:id="metaclass-base_Class" name="base_Class" association="Class_metaclass">
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Class"/>
+					</ownedAttribute>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Extension" xmi:id="Class_metaclass" name="A_Class_metaclass" memberEnd="extension_metaclass metaclass-base_Class">
+					<ownedEnd xmi:id="extension_metaclass" name="extension_metaclass" type="metaclass" isComposite="true" lower="0" upper="1" memberEnd="extension_metaclass metaclass-base_Class"/>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Stereotype" xmi:id="dispinterface" name="dispinterface">
+					<ownedAttribute xmi:type="uml:Property" xmi:id="dispinterface-base_Class" name="base_Class" association="Class_dispinterface">
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Class"/>
+					</ownedAttribute>
+					<ownedAttribute xmi:type="uml:Property" xmi:id="dispinterface-base_Interface" name="base_Interface" association="Interface_dispinterface">
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Interface"/>
+					</ownedAttribute>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Extension" xmi:id="Class_dispinterface" name="A_Class_dispinterface" memberEnd="extension_dispinterface dispinterface-base_Class">
+					<ownedEnd xmi:id="extension_dispinterface" name="extension_dispinterface" type="dispinterface" isComposite="true" lower="0" upper="1" memberEnd="extension_dispinterface dispinterface-base_Class"/>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Extension" xmi:id="Interface_dispinterface" name="A_Interface_dispinterface" memberEnd="extension_dispinterface dispinterface-base_Interface">
+					<ownedEnd xmi:id="extension_dispinterface" name="extension_dispinterface" type="dispinterface" isComposite="true" lower="0" upper="1" memberEnd="extension_dispinterface dispinterface-base_Interface"/>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Stereotype" xmi:id="constructor" name="constructor">
+					<ownedAttribute xmi:type="uml:Property" xmi:id="constructor-base_Operation" name="base_Operation" association="Operation_constructor">
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Operation"/>
+					</ownedAttribute>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Extension" xmi:id="Operation_constructor" name="A_Operation_constructor" memberEnd="extension_constructor constructor-base_Operation">
+					<ownedEnd xmi:id="extension_constructor" name="extension_constructor" type="constructor" isComposite="true" lower="0" upper="1" memberEnd="extension_constructor constructor-base_Operation"/>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Stereotype" xmi:id="struct" name="struct">
+					<ownedAttribute xmi:type="uml:Property" xmi:id="struct-base_Class" name="base_Class" association="Class_struct">
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Class"/>
+					</ownedAttribute>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Extension" xmi:id="Class_struct" name="A_Class_struct" memberEnd="extension_struct struct-base_Class">
+					<ownedEnd xmi:id="extension_struct" name="extension_struct" type="struct" isComposite="true" lower="0" upper="1" memberEnd="extension_struct struct-base_Class"/>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Stereotype" xmi:id="destructor" name="destructor">
+					<ownedAttribute xmi:type="uml:Property" xmi:id="destructor-base_Operation" name="base_Operation" association="Operation_destructor">
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Operation"/>
+					</ownedAttribute>
+				</packagedElement>
+				<packagedElement xmi:type="uml:Extension" xmi:id="Operation_destructor" name="A_Operation_destructor" memberEnd="extension_destructor destructor-base_Operation">
+					<ownedEnd xmi:id="extension_destructor" name="extension_destructor" type="destructor" isComposite="true" lower="0" upper="1" memberEnd="extension_destructor destructor-base_Operation"/>
+				</packagedElement>
+			</uml:Profile>
+			<uml:Profile xmlns:uml="http://www.omg.org/spec/UML/20110701" xmlns:xmi="http://www.omg.org/spec/XMI/20110701" xmi:id="972EE026-3" nsPrefix="OWL" name="OWL" metamodelReference="mmref01">
 				<ownedComment xmi:type="uml:Comment" xmi:id="comment01" annotatedElement="972EE026-3">
 					<body>Web Ontology Language V1.0 Version:1.0</body>
 				</ownedComment>
 				<packageImport xmi:id="mmref01">
-					<importedPackage href="http://www.omg.org/spec/UML/20161101"/>
+					<importedPackage href="http://www.omg.org/spec/UML/20110701"/>
 				</packageImport>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="equivalentClass" name="equivalentClass">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="equivalentClass-base_Dependency" name="base_Dependency" association="Dependency_equivalentClass">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_equivalentClass" name="A_Dependency_equivalentClass" memberEnd="extension_equivalentClass equivalentClass-base_Dependency">
@@ -863,21 +2262,21 @@
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="enumeratedClass" name="enumeratedClass">
 					<generalization xmi:type="uml:Generalization" xmi:id="enumeratedClass_owlClass_generalization" general="owlClass"/>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="enumeratedClass-isComplete" name="isComplete">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="enumeratedClass-isDeprecated" name="isDeprecated">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="enumeratedClass-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="singleton" name="singleton">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="singleton-base_Class" name="base_Class" association="Class_singleton">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Class"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Class"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="singleton-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Class_singleton" name="A_Class_singleton" memberEnd="extension_singleton singleton-base_Class">
@@ -885,7 +2284,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="owlImports" name="owlImports">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlImports-base_PackageImport" name="base_PackageImport" association="PackageImport_owlImports">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#PackageImport"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#PackageImport"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="PackageImport_owlImports" name="A_PackageImport_owlImports" memberEnd="extension_owlImports owlImports-base_PackageImport">
@@ -893,7 +2292,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="incompatibleWith" name="incompatibleWith">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="incompatibleWith-base_Dependency" name="base_Dependency" association="Dependency_incompatibleWith">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_incompatibleWith" name="A_Dependency_incompatibleWith" memberEnd="extension_incompatibleWith incompatibleWith-base_Dependency">
@@ -901,7 +2300,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="inverseOf" name="inverseOf">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="inverseOf-base_Association" name="base_Association" association="Association_inverseOf">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Association"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Association"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Association_inverseOf" name="A_Association_inverseOf" memberEnd="extension_inverseOf inverseOf-base_Association">
@@ -910,13 +2309,13 @@
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="owlClass" name="owlClass">
 					<generalization xmi:type="uml:Generalization" xmi:id="owlClass_RDF::rdfsClass_generalization" general="RDF::rdfsClass"/>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlClass-base_Class" name="base_Class" association="Class_owlClass">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Class"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Class"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlClass-isDeprecated" name="isDeprecated">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlClass-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Class_owlClass" name="A_Class_owlClass" memberEnd="extension_owlClass owlClass-base_Class">
@@ -924,7 +2323,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="backwardCompatibleWith" name="backwardCompatibleWith">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="backwardCompatibleWith-base_Dependency" name="base_Dependency" association="Dependency_backwardCompatibleWith">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_backwardCompatibleWith" name="A_Dependency_backwardCompatibleWith" memberEnd="extension_backwardCompatibleWith backwardCompatibleWith-base_Dependency">
@@ -932,10 +2331,10 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="unionOf" name="unionOf">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="unionOf-base_Dependency" name="base_Dependency" association="Dependency_unionOf">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="unionOf-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_unionOf" name="A_Dependency_unionOf" memberEnd="extension_unionOf unionOf-base_Dependency">
@@ -943,22 +2342,22 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="owlValue" name="owlValue">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlValue-base_Association" name="base_Association" association="Association_owlValue">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Association"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Association"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlValue-base_Property" name="base_Property" association="Property_owlValue">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Property"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Property"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlValue-allValuesFrom" name="allValuesFrom">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlValue-someValuesFrom" name="someValuesFrom">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlValue-hasValue" name="hasValue">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlValue-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Association_owlValue" name="A_Association_owlValue" memberEnd="extension_owlValue owlValue-base_Association">
@@ -970,16 +2369,16 @@
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="owlAnnotation" name="owlAnnotation">
 					<generalization xmi:type="uml:Generalization" xmi:id="owlAnnotation_RDF::rdfProperty_generalization" general="RDF::rdfProperty"/>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlAnnotation-base_Class" name="base_Class" association="Class_owlAnnotation">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Class"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Class"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlAnnotation-base_Association" name="base_Association" association="Association_owlAnnotation">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Association"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Association"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlAnnotation-base_Property" name="base_Property" association="Property_owlAnnotation">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Property"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Property"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlAnnotation-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Class_owlAnnotation" name="A_Class_owlAnnotation" memberEnd="extension_owlAnnotation owlAnnotation-base_Class">
@@ -995,21 +2394,21 @@
 					<generalization xmi:type="uml:Generalization" xmi:id="owlRestriction_owlValue_generalization" general="owlValue"/>
 					<generalization xmi:type="uml:Generalization" xmi:id="owlRestriction_owlClass_generalization" general="owlClass"/>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlRestriction-onProperty" name="onProperty">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlRestriction-isDeprecated" name="isDeprecated">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlRestriction-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="dataRange" name="dataRange">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="dataRange-base_Enumeration" name="base_Enumeration" association="Enumeration_dataRange">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Enumeration"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Enumeration"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="dataRange-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Enumeration_dataRange" name="A_Enumeration_dataRange" memberEnd="extension_dataRange dataRange-base_Enumeration">
@@ -1017,10 +2416,10 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="intersectionOf" name="intersectionOf">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="intersectionOf-base_Dependency" name="base_Dependency" association="Dependency_intersectionOf">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="intersectionOf-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_intersectionOf" name="A_Dependency_intersectionOf" memberEnd="extension_intersectionOf intersectionOf-base_Dependency">
@@ -1028,13 +2427,13 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="owlOntologyProperty" name="owlOntologyProperty">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlOntologyProperty-base_Dependency" name="base_Dependency" association="Dependency_owlOntologyProperty">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlOntologyProperty-base_Property" name="base_Property" association="Property_owlOntologyProperty">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Property"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Property"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlOntologyProperty-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_owlOntologyProperty" name="A_Dependency_owlOntologyProperty" memberEnd="extension_owlOntologyProperty owlOntologyProperty-base_Dependency">
@@ -1047,13 +2446,13 @@
 					<generalization xmi:type="uml:Generalization" xmi:id="owlIndividual_RDF::rdfsResource_generalization" general="RDF::rdfsResource"/>
 					<generalization xmi:type="uml:Generalization" xmi:id="owlIndividual_owlValue_generalization" general="owlValue"/>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlIndividual-base_Object" name="base_Object" association="Object_owlIndividual">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Object"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Object"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlIndividual-base_Attribute" name="base_Attribute" association="Attribute_owlIndividual">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Attribute"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Attribute"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlIndividual-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Object_owlIndividual" name="A_Object_owlIndividual" memberEnd="extension_owlIndividual owlIndividual-base_Object">
@@ -1065,18 +2464,18 @@
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="objectProperty" name="objectProperty">
 					<generalization xmi:type="uml:Generalization" xmi:id="objectProperty_owlProperty_generalization" general="owlProperty"/>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="objectProperty-isTransitive" name="isTransitive">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="objectProperty-isSymmetric" name="isSymmetric">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="objectProperty-isInverseFunctional" name="isInverseFunctional">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="differentFrom" name="differentFrom">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="differentFrom-base_Dependency" name="base_Dependency" association="Dependency_differentFrom">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_differentFrom" name="A_Dependency_differentFrom" memberEnd="extension_differentFrom differentFrom-base_Dependency">
@@ -1088,22 +2487,22 @@
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="owlProperty" name="owlProperty" isAbstract="true">
 					<generalization xmi:type="uml:Generalization" xmi:id="owlProperty_RDF::rdfProperty_generalization" general="RDF::rdfProperty"/>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlProperty-base_Class" name="base_Class" association="Class_owlProperty">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Class"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Class"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlProperty-base_Association" name="base_Association" association="Association_owlProperty">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Association"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Association"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlProperty-base_Property" name="base_Property" association="Property_owlProperty">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Property"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Property"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlProperty-isFunctional" name="isFunctional">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlProperty-isDeprecated" name="isDeprecated">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlProperty-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Class_owlProperty" name="A_Class_owlProperty" memberEnd="extension_owlProperty owlProperty-base_Class">
@@ -1117,7 +2516,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="priorVersion" name="priorVersion">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="priorVersion-base_Dependency" name="base_Dependency" association="Dependency_priorVersion">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_priorVersion" name="A_Dependency_priorVersion" memberEnd="extension_priorVersion priorVersion-base_Dependency">
@@ -1125,7 +2524,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="equivalentProperty" name="equivalentProperty">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="equivalentProperty-base_Dependency" name="base_Dependency" association="Dependency_equivalentProperty">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_equivalentProperty" name="A_Dependency_equivalentProperty" memberEnd="extension_equivalentProperty equivalentProperty-base_Dependency">
@@ -1133,7 +2532,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="disjointWith" name="disjointWith">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="disjointWith-base_Dependency" name="base_Dependency" association="Dependency_disjointWith">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_disjointWith" name="A_Dependency_disjointWith" memberEnd="extension_disjointWith disjointWith-base_Dependency">
@@ -1141,7 +2540,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="complementOf" name="complementOf">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="complementOf-base_Dependency" name="base_Dependency" association="Dependency_complementOf">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_complementOf" name="A_Dependency_complementOf" memberEnd="extension_complementOf complementOf-base_Dependency">
@@ -1149,7 +2548,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="allDifferent" name="allDifferent">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="allDifferent-base_Dependency" name="base_Dependency" association="Dependency_allDifferent">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_allDifferent" name="A_Dependency_allDifferent" memberEnd="extension_allDifferent allDifferent-base_Dependency">
@@ -1158,10 +2557,10 @@
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="owlOntology" name="owlOntology">
 					<generalization xmi:type="uml:Generalization" xmi:id="owlOntology_RDF::rdfDocument_generalization" general="RDF::rdfDocument"/>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlOntology-base_Package" name="base_Package" association="Package_owlOntology">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Package"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Package"/>
 					</ownedAttribute>
 					<ownedAttribute xmi:type="uml:Property" xmi:id="owlOntology-versionInfo" name="versionInfo">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#String"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#String"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Package_owlOntology" name="A_Package_owlOntology" memberEnd="extension_owlOntology owlOntology-base_Package">
@@ -1169,7 +2568,7 @@
 				</packagedElement>
 				<packagedElement xmi:type="uml:Stereotype" xmi:id="sameAs" name="sameAs">
 					<ownedAttribute xmi:type="uml:Property" xmi:id="sameAs-base_Dependency" name="base_Dependency" association="Dependency_sameAs">
-						<type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Dependency"/>
+						<type href="http://www.omg.org/spec/UML/20110701/UML.xmi#Dependency"/>
 					</ownedAttribute>
 				</packagedElement>
 				<packagedElement xmi:type="uml:Extension" xmi:id="Dependency_sameAs" name="A_Dependency_sameAs" memberEnd="extension_sameAs sameAs-base_Dependency">
@@ -1181,25 +2580,45 @@
 			<diagram xmi:id="EAID_B6320F4D_3A4F_4aea_939A_2FAAC10042C8">
 				<model package="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118" localID="12" owner="EAPK_73091895_E3FB_4b0a_9429_E11C471EF118"/>
 				<properties name="ModBusThreadMonitor_Class_Hierachy" type="Logical"/>
-				<project author="Admin" version="1.0" created="2025-03-14 01:16:42" modified="2025-03-15 10:03:28"/>
+				<project author="Admin" version="1.0" created="2025-03-14 01:16:42" modified="2025-10-04 22:05:57"/>
 				<style1 value="ShowPrivate=1;ShowProtected=1;ShowPublic=1;HideRelationships=0;Locked=0;Border=1;HighlightForeign=1;PackageContents=1;SequenceNotes=0;ScalePrintImage=0;PPgs.cx=0;PPgs.cy=0;DocSize.cx=815;DocSize.cy=1067;ShowDetails=0;Orientation=P;Zoom=100;ShowTags=0;OpParams=1;VisibleAttributeDetail=0;ShowOpRetType=1;ShowIcons=1;CollabNums=0;HideProps=0;ShowReqs=0;ShowCons=0;PaperSize=1;HideParents=0;UseAlias=0;HideAtts=0;HideOps=0;HideStereo=0;HideElemStereo=0;ShowTests=0;ShowMaint=0;ConnectorNotation=UML 2.1;ExplicitNavigability=0;ShowShape=1;AllDockable=0;AdvancedElementProps=1;AdvancedFeatureProps=1;AdvancedConnectorProps=1;m_bElementClassifier=1;SPT=1;ShowNotes=0;SuppressBrackets=0;SuppConnectorLabels=0;PrintPageHeadFoot=0;ShowAsList=0;"/>
-				<style2 value="ExcludeRTF=0;DocAll=0;HideQuals=0;AttPkg=1;ShowTests=0;ShowMaint=0;SuppressFOC=1;MatrixActive=0;SwimlanesActive=1;KanbanActive=0;MatrixLineWidth=1;MatrixLineClr=0;MatrixLocked=0;TConnectorNotation=UML 2.1;TExplicitNavigability=0;AdvancedElementProps=1;AdvancedFeatureProps=1;AdvancedConnectorProps=1;m_bElementClassifier=1;SPT=1;MDGDgm=;STBLDgm=;ShowNotes=0;VisibleAttributeDetail=0;ShowOpRetType=1;SuppressBrackets=0;SuppConnectorLabels=0;PrintPageHeadFoot=0;ShowAsList=0;SuppressedCompartments=;Theme=:119;SaveTag=0730C062;"/>
-				<swimlanes value="locked=false;orientation=0;width=0;inbar=false;names=false;color=-1;bold=false;fcol=0;tcol=-1;ofCol=-1;ufCol=-1;hl=1;ufh=0;hh=0;cls=0;bw=0;hli=0;SwimlaneFont=lfh:-13,lfw:0,lfi:0,lfu:0,lfs:0,lfface:Calibri,lfe:0,lfo:0,lfchar:1,lfop:0,lfcp:0,lfq:0,lfpf=0,lfWidth=0;"/>
+				<style2 value="ExcludeRTF=0;DocAll=0;HideQuals=0;AttPkg=1;ShowTests=0;ShowMaint=0;SuppressFOC=1;MatrixActive=0;SwimlanesActive=1;KanbanActive=0;MatrixLineWidth=1;MatrixLineClr=0;MatrixLocked=0;TConnectorNotation=UML 2.1;TExplicitNavigability=0;AdvancedElementProps=1;AdvancedFeatureProps=1;AdvancedConnectorProps=1;m_bElementClassifier=1;SPT=1;MDGDgm=;STBLDgm=;ShowNotes=0;VisibleAttributeDetail=0;ShowOpRetType=1;SuppressBrackets=0;SuppConnectorLabels=0;PrintPageHeadFoot=0;ShowAsList=0;SuppressedCompartments=;Theme=:119;SaveTag=9274CEFB;"/>
+				<swimlanes value="locked=false;orientation=0;width=0;inbar=false;names=false;color=-1;bold=false;fcol=0;tcol=-1;ofCol=-1;ufCol=-1;hl=1;ufh=0;hh=0;cls=0;bw=0;hli=0;SwimlaneFont=lfh:-10,lfw:0,lfi:0,lfu:0,lfs:0,lfface:Calibri,lfe:0,lfo:0,lfchar:1,lfop:0,lfcp:0,lfq:0,lfpf=0,lfWidth=0;"/>
 				<matrixitems value="locked=false;matrixactive=false;swimlanesactive=true;kanbanactive=false;width=1;clrLine=0;"/>
 				<extendedProperties/>
 				<elements>
-					<element geometry="Left=209;Top=25;Right=449;Bottom=100;" subject="EAID_79B43F47_FF79_4795_B460_41C7F8E06A87" seqno="1" style="DUID=1663274C;"/>
-					<element geometry="Left=224;Top=303;Right=551;Bottom=478;" subject="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9" seqno="2" style="DUID=21CCE9AC;"/>
-					<element geometry="Left=1014;Top=217;Right=1134;Bottom=293;" subject="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67" seqno="3" style="DUID=421A6B2B;"/>
-					<element geometry="Left=630;Top=310;Right=815;Bottom=471;" subject="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" seqno="4" style="DUID=167C5E2C;"/>
-					<element geometry="Left=546;Top=37;Right=898;Bottom=217;" subject="EAID_96941C49_4405_422e_8449_070C1A3AB79E" seqno="5" style="DUID=F429FE05;"/>
+					<element geometry="Left=1286;Top=436;Right=1337;Bottom=470;" subject="EAID_8F863333_C992_40d3_8FAD_F309B24900D6" seqno="1" style="ImageID=0;DUID=7E9661F2;"/>
+					<element geometry="Left=260;Top=132;Right=460;Bottom=281;" subject="EAID_DF5C7506_E1B9_4a14_9BBD_3A672F5F2FD7" seqno="2" style="DUID=A48C9C9E;"/>
+					<element geometry="Left=1277;Top=125;Right=1328;Bottom=159;" subject="EAID_1E0B703E_A929_45a6_B983_73CE1D24290A" seqno="3" style="ImageID=0;DUID=3E37C92C;"/>
+					<element geometry="Left=235;Top=644;Right=412;Bottom=715;" subject="EAID_1E4F9FC6_D463_4fd7_A0AC_618C2E13CF68" seqno="4" style="DUID=7AAE8BFC;ImageID=0;"/>
+					<element geometry="Left=461;Top=617;Right=712;Bottom=740;" subject="EAID_0C07AB51_DC14_4956_BE76_7FB16C30F78D" seqno="5" style="ImageID=0;DUID=D7C86000;"/>
+					<element geometry="Left=939;Top=349;Right=1250;Bottom=557;" subject="EAID_F08C02D8_35A4_43f1_B812_F2361CA97578" seqno="6" style="DUID=7B3000B3;ImageID=0;"/>
+					<element geometry="Left=964;Top=37;Right=1227;Bottom=247;" subject="EAID_17010F5B_4A22_4236_A9CE_466345858219" seqno="7" style="DUID=5785DCAF;ImageID=0;"/>
+					<element geometry="Left=746;Top=617;Right=997;Bottom=740;" subject="EAID_88308473_470A_47e0_B89B_308A6C39D2FF" seqno="8" style="DUID=9E02F6E4;ImageID=0;"/>
+					<element geometry="Left=133;Top=293;Right=460;Bottom=585;" subject="EAID_D7F4EE2A_58C5_4197_8F39_6C7DBCAF1CF9" seqno="9" style="DUID=21CCE9AC;"/>
+					<element geometry="Left=1025;Top=617;Right=1165;Bottom=740;" subject="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67" seqno="10" style="DUID=421A6B2B;"/>
+					<element geometry="Left=565;Top=350;Right=876;Bottom=528;" subject="EAID_47535A7B_79BA_4560_8E1E_0E4943D15E42" seqno="11" style="DUID=167C5E2C;"/>
+					<element geometry="Left=545;Top=37;Right=897;Bottom=247;" subject="EAID_96941C49_4405_422e_8449_070C1A3AB79E" seqno="12" style="DUID=F429FE05;"/>
+					<element geometry="SX=0;SY=0;EX=0;EY=0;EDGE=4;$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;IRHS=;ILHS=;Path=;" subject="EAID_95B209D0_6E8A_4004_8379_6E00426510FE" style="Mode=3;EOID=7B3000B3;SOID=7E9661F2;Color=-1;LWidth=0;Hidden=0;"/>
+					<element geometry="SX=53;SY=-83;EX=0;EY=0;EDGE=3;$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;IRHS=;ILHS=;Path=773:-567$1095:-567$;" subject="EAID_E5DDF547_B167_4ec0_9AFD_C2F7589E0B3B" style="Mode=3;EOID=421A6B2B;SOID=167C5E2C;Color=-1;LWidth=0;TREE=V;Hidden=0;"/>
+					<element geometry="SX=20;SY=2;EX=20;EY=2;EDGE=2;$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;IRHS=;ILHS=;Path=;" subject="EAID_5D9D617C_5F2E_402d_A456_6237429E93D1" style="Mode=2;EOID=167C5E2C;SOID=A48C9C9E;Color=-1;LWidth=0;Hidden=0;"/>
+					<element geometry="SX=0;SY=0;EX=0;EY=0;EDGE=4;$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;IRHS=;ILHS=;Path=;" subject="EAID_CEA534F6_5C90_45d5_A052_C5B91F8BE673" style="Mode=3;EOID=5785DCAF;SOID=3E37C92C;Color=-1;LWidth=0;Hidden=0;"/>
+					<element geometry="SX=-3;SY=6;EX=175;EY=6;EDGE=4;$LLB=CX=6:CY=14:OX=-6:OY=-2:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;LLT=;LMT=;LMB=;LRT=;LRB=CX=6:CY=14:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;IRHS=;ILHS=;Path=;" subject="EAID_6C6282A6_16D0_41fa_B683_FB860B2BCE2C" style="Mode=3;EOID=F429FE05;SOID=5785DCAF;Color=-1;LWidth=0;Hidden=0;"/>
+					<element geometry="SX=0;SY=0;EX=25;EY=0;EDGE=1;$LLB=CX=17:CY=14:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;LLT=;LMT=;LMB=;LRT=;LRB=CX=6:CY=14:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;IRHS=;ILHS=;Path=869:-578$720:-578$;" subject="EAID_C059A447_F989_4600_84AD_5CA27AE6EDC1" style="Mode=3;EOID=167C5E2C;SOID=9E02F6E4;Color=-1;LWidth=0;TREE=V;Hidden=0;"/>
+					<element geometry="SX=0;SY=0;EX=0;EY=0;EDGE=2;$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;IRHS=;ILHS=;Path=;" subject="EAID_E4618D26_454F_49fb_B85F_8D25F18400F6" style="Mode=3;EOID=D7C86000;SOID=7AAE8BFC;Color=-1;LWidth=0;Hidden=0;"/>
+					<element geometry="SX=0;SY=0;EX=-44;EY=0;EDGE=1;$LLB=CX=6:CY=14:OX=14:OY=2:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;LLT=;LMT=;LMB=;LRT=;LRB=CX=6:CY=14:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;IRHS=;ILHS=;Path=584:-578$720:-578$;" subject="EAID_CC996E1D_8CB0_472e_B248_27277A7ED8C6" style="Mode=3;EOID=167C5E2C;SOID=D7C86000;Color=-1;LWidth=0;TREE=V;Hidden=0;"/>
 					<element geometry="SX=0;SY=0;EX=0;EY=0;EDGE=1;$LLB=CX=17:CY=14:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;LLT=;LMT=;LMB=;LRT=;LRB=CX=6:CY=14:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;IRHS=;ILHS=;Path=;" subject="EAID_F8B62EF0_65A5_4652_B494_DA4E0366212B" style="Mode=3;EOID=F429FE05;SOID=167C5E2C;Color=-1;LWidth=0;Hidden=0;"/>
+					<element geometry="SX=0;SY=0;EX=0;EY=0;EDGE=1;$LLB=CX=17:CY=14:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;LLT=;LMT=;LMB=;LRT=;LRB=CX=6:CY=14:OX=0:OY=0:HDN=0:BLD=0:ITA=0:UND=0:CLR=-1:ALN=1:DIR=0:ROT=0;IRHS=;ILHS=;Path=;" subject="EAID_752D87B4_260E_4866_832A_D14EA536D24F" style="Mode=3;EOID=5785DCAF;SOID=7B3000B3;Color=-1;LWidth=0;Hidden=0;"/>
+					<element geometry="SX=1;SY=0;EX=0;EY=0;EDGE=3;$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;IRHS=;ILHS=;Path=1095:-567$1095:-567$;" subject="EAID_984037D0_0020_4023_958A_E707867C5859" style="Mode=3;EOID=421A6B2B;SOID=7B3000B3;Color=-1;LWidth=0;TREE=V;Hidden=0;"/>
 					<element geometry="SX=0;SY=0;EX=0;EY=0;EDGE=2;$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;IRHS=;ILHS=;Path=;" subject="EAID_882CB84C_0543_45ba_BF00_1B90EE9F84A3" style="Mode=3;EOID=167C5E2C;SOID=21CCE9AC;Color=-1;LWidth=0;Hidden=0;"/>
-					<element geometry="SX=0;SY=4;EX=-1;EY=0;EDGE=2;$LLB=;LLT=;LMT=;LMB=;LRT=;LRB=;IRHS=;ILHS=;Path=1073:-386$;" subject="EAID_5BE3F81B_F29B_4906_AB00_A1A268C4AE56" style="Mode=3;EOID=421A6B2B;SOID=167C5E2C;Color=-1;LWidth=0;TREE=OS;Hidden=0;"/>
 				</elements>
 			</diagram>
 		</diagrams>
 	</xmi:Extension>
+	<Delphi:constructor base_Operation="EAID_FC68525F_5FCF_44e2_AC6D_7C8C74B17E43"/>
 	<OWL:singleton base_Class="EAID_96941C49_4405_422e_8449_070C1A3AB79E"/>
+	<OWL:singleton base_Class="EAID_17010F5B_4A22_4236_A9CE_466345858219"/>
+	<Delphi:constructor base_Operation="EAID_A26EB4CE_B157_46d4_BC14_561AA59A5BC5"/>
+	<thecustomprofile:override_Qt_Framework base_Operation="EAID_7F417A85_B10C_4293_B393_EA78733ACEC3" __EAStereoName="override Qt Framework"/>
 	<thecustomprofile:Qt_Framework base_Class="EAID_6658BE72_79A0_43e4_96BE_82BAA6807B67" __EAStereoName="Qt Framework"/>
 </xmi:XMI>
