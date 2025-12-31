@@ -1,0 +1,30 @@
+@startuml Scenario-Application_MainLoop
+box "ModBus Core" #LightYellow
+participant "(Namespace)\nModBus Main" as ModBusMain
+participant "ModBusApplication" as ModBusApp
+end box
+participant "EventSystem" as EventSystem
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==ModBusApplication Main Loop Phase==
+ModBusMain -> ModBusApp: Run Main Loop
+activate ModBusApp
+loop Application Running
+    |||
+    ModBusApp -> ModBusApp: Update Application State
+    activate ModBusApp
+    ModBusApp -> EventSystem: Request dispatch Events
+    activate EventSystem
+    alt Events Available
+        EventSystem -> EventSystem: Observed Events Processing\n(To all receivers)
+    else No Events
+        EventSystem --> ModBusApp: No Events
+    end
+    deactivate  EventSystem
+    deactivate ModBusApp
+    ModBusApp -> ModBusApp: Update UI State
+end
+deactivate EventSystem
+deactivate ModBusApp
+@enduml

@@ -1,0 +1,39 @@
+@startuml Scenario-Application_Start_Up_MainLoop
+participant "Operating System" as OS
+box "ModBus Core" #LightYellow
+participant "(Namespace)\nModBus Main" as ModBusMain
+participant "ModBusApplication" as ModBusApp
+participant "ModBusScreen" as ModBusScreen
+end box
+box "Event System" #LightBlue
+participant "ModBusEventHandler" as ModBusEventHandler
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==ModBusApplication Initialization Phase==
+OS -> ModBusMain: System Start Up
+ModBusMain -> ModBusMain: Create ModBusCreator (Based on OS)
+ModBusMain -> ModBusApp: Initialize Application
+activate ModBusApp
+ModBusApp -> ModBusEventHandler: Initalize EventHandler
+ModBusEventHandler --> ModBusApp: EventHandler Initialized status
+opt ModBusEventHandler initialized status is Not OK
+    ModBusApp --> ModBusMain: Report EventHandler initialization Failure
+    ModBusMain --> OS: System Start Up Failure \n(Exit Code -1)
+end
+ModBusApp -> ModBusApp: Initialize Platforms
+ModBusApp -> ModBusScreen: Initialize ModBusScreen
+activate ModBusScreen
+ModBusScreen -> ModBusEventHandler: Register listen Events
+ModBusEventHandler --> ModBusScreen: Events Registered status
+ModBusScreen --> ModBusApp: ModBusScreen initialized status
+deactivate ModBusScreen
+opt ModBusScreen initialized status is Not OK
+    ModBusApp --> ModBusMain: Report Screen Initialization Failure
+    ModBusMain --> OS: System Start Up Failure \n(Exit Code -1)
+end
+ModBusApp -> ModBusApp: Initialize UI Loader and QQMLEngine\n(UI Layer Part)
+ModBusApp --> ModBusMain: Report Application Initialization Success
+deactivate ModBusApp
+@enduml

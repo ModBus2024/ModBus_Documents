@@ -1,0 +1,51 @@
+@startuml Scenario-Core_Execute_Method_From_Event
+box "ModBus Core" #LightYellow
+participant "ModBusApplication" as ModBusApp
+participant "ModBusScreen" as ModBusScreen
+participant "ModBusMethod" as ModBusMethod
+end box
+box "Event System" #LightBlue
+participant "ModBusEventHandler" as EventHandler
+participant "ModBusEventDispatcher" as EventDispatcher
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+==Dispatch Method From Event Scenario==
+loop Application Running
+    ModBusApp -> EventHandler: Request dispatch Events
+    activate ModBusApp
+    activate EventHandler
+    EventHandler -> EventDispatcher: Check for Events
+    activate EventDispatcher
+    alt Events Available
+        EventDispatcher -> EventDispatcher: Collect all available events
+        loop Process Each Event
+            EventDispatcher -> EventDispatcher: Parsing event information
+            alt #GreenYellow Event Requires Method Execution
+                EventDispatcher -> EventHandler: Request get receiver with Id:\necModBusEventReceiverId::Screen
+                EventHandler --> EventDispatcher: Return ModBusScreen Instance
+                EventDispatcher -> ModBusScreen: Notify Event Received
+                activate ModBusScreen
+                ModBusScreen -> ModBusMethod: Execute Corresponding Method
+                activate ModBusMethod
+                ModBusMethod -> ModBusMethod: Perform Method Logic
+                ModBusMethod --> ModBusScreen: Method Execution Result
+                deactivate ModBusMethod
+                ModBusScreen --> EventDispatcher: Event Processed Status
+                deactivate ModBusScreen
+                |||
+            else #LightGrey Event Does Not Require Method Execution
+                EventDispatcher -> EventDispatcher: Process Event Normally
+            end
+            |||
+        end
+        |||
+    else No Events
+        EventDispatcher --> EventHandler: No Events
+        deactivate EventDispatcher
+        |||
+    end
+    deactivate EventHandler
+end
+deactivate ModBusApp
+@enduml
