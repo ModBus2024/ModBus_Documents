@@ -1,0 +1,25 @@
+@startuml Scenario-Subscribe-Listening-Event
+participant "Receiver" as Receiver
+box "Event System" #LightYellow
+participant "ModBusEventHandler" as EventHandler
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+end box
+|||
+==Receiver Subscribes and Listens to Events==
+|||
+Receiver -> EventHandler: Register listen Events
+activate Receiver
+activate EventHandler
+EventHandler -> EventHandler: Check from registered Receivers 
+alt Receiver not registered
+    EventHandler -> EventHandler: Add Receiver to the list
+    EventHandler --> Receiver: Events Registered success status
+    |||
+else Receiver already registered
+    EventHandler --> Receiver: Already Registered status
+    |||
+end
+deactivate EventHandler
+deactivate Receiver
+@enduml

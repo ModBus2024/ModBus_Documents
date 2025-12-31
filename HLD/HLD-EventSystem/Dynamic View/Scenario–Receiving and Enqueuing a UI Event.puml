@@ -1,0 +1,58 @@
+@startuml Scenario-Receiving_and_Enqueuing_an_Event
+participant "Sender" as Sender
+box "Event System" #LightYellow
+participant "ModBusEventHandler" as EventHandler
+participant "ModBusEventDispatcher" as EventDispatcher
+end box
+participant "Receiver" as Receiver
+participant "ModBusTimerMonitor" as TimerMonitor
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Sender (Services, Core, EventHelper, .etc) registered an event that be executed asynchrously==
+|||
+Sender -> EventHandler: Request to add an event\n(Args: ReceiverId, Concrete Event, Running Type)
+activate Sender
+activate EventHandler
+EventHandler -> EventHandler: Validate Event Information
+activate EventHandler
+alt #GreenYellow Event Information Valid
+    EventHandler -> EventDispatcher: Request enqueue event to event queue
+    activate EventDispatcher
+    EventDispatcher -> EventDispatcher: Validate Running Type
+    activate EventDispatcher
+    alt Running Type is RunNow
+        EventDispatcher -> Receiver: Notify event received immediately
+        activate Receiver
+        Receiver --> EventDispatcher: Event processed status
+        deactivate Receiver
+        |||
+    else Running Type is AddBack
+        EventDispatcher -> EventDispatcher: Add event to back of event queue
+        |||
+    else Running Type is AddFront
+        EventDispatcher -> EventDispatcher: Add event to front of event queue
+        |||
+    else Running Type is Delayed
+        EventDispatcher -> TimerMonitor: Request set timer for delayed event (Single Shot)
+        activate TimerMonitor
+        TimerMonitor --> EventDispatcher: Timer set success status
+        ... [Delayed Interval] ...
+        TimerMonitor ->> EventDispatcher: Dispatch delayed event
+        EventDispatcher ->> Receiver: Notify event received after delay
+        activate Receiver
+        Receiver -->> EventDispatcher: Event processed status
+        deactivate Receiver
+        deactivate TimerMonitor
+        |||
+    end
+    EventDispatcher --> EventHandler: Event Enqueued Success status
+    deactivate EventDispatcher
+    EventHandler --> Sender: Event Added Success status
+    |||
+else #LightPink Event Information Invalid
+    EventDispatcher --> EventHandler: Event Enqueue Failure status
+    EventHandler --> Sender: Event Added Failure status
+    |||
+end
+@enduml

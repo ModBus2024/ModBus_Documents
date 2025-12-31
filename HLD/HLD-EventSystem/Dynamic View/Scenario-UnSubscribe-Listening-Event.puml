@@ -1,0 +1,25 @@
+@startuml Scenario-UnSubscribe-Listening-Event
+participant "Receiver" as Receiver
+box "Event System" #LightYellow
+participant "ModBusEventHandler" as EventHandler
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Receiver Un-Subscribes Listen to Events==
+|||
+Receiver -> EventHandler: Request Un-Register listen Events
+activate Receiver
+activate EventHandler
+EventHandler -> EventHandler: Check from registered Receivers 
+alt Receiver not registered
+    EventHandler --> Receiver: Receiver Not Exist status
+    |||
+else Receiver existed
+    EventHandler -> EventHandler: Remove receiver from the list
+    EventHandler --> Receiver: Remove register success status
+    |||
+end
+deactivate EventHandler
+deactivate Receiver
+@enduml

@@ -1,0 +1,38 @@
+@startuml Scenario-Clear-All-Events
+actor "Caller" as Caller
+box "Event System" #LightYellow
+participant "ModBusEventHandler" as EventHandler
+participant "ModBusEventDispatcher" as EventDispatcher
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Application Shuting down/Reset/Fatal Error Recovery==
+|||
+Caller -> EventHandler: Request clear all Events
+activate Caller
+activate EventHandler
+EventHandler -> EventDispatcher: Request clear all Events in event queue
+activate EventDispatcher
+EventDispatcher -> EventDispatcher: Clear all Events in event queue
+activate EventDispatcher
+EventDispatcher -> EventDispatcher: Check event queue status
+opt Event Queue is not Empty
+    EventDispatcher -> EventDispatcher: Clear all Events in Queue
+    |||
+end
+deactivate EventDispatcher
+EventDispatcher -> EventDispatcher: Clear all Events in playing queue
+activate EventDispatcher
+EventDispatcher -> EventDispatcher: Check playing queue status
+opt Playing Queue is not Empty
+    EventDispatcher -> EventDispatcher: Clear all Events in Playing Queue
+    |||
+end
+EventDispatcher --> EventHandler: Clear all Events Success status
+deactivate EventDispatcher
+EventHandler --> Caller: Clear all Events Success status
+|||
+deactivate EventHandler
+deactivate Caller
+@enduml

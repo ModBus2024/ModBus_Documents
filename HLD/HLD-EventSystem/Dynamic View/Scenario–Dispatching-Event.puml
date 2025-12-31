@@ -1,0 +1,56 @@
+@startuml Scenario-Dispacthing-Event
+box "ModBus Core" #LightSkyBlue
+participant "ModBusApplication" as ModBusApp
+end box
+box "Event System" #LightYellow
+participant "ModBusEventHandler" as EventHandler
+participant "ModBusEventDispatcher" as EventDispatcher
+end box
+participant "Receiver" as Receiver
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==EventSystem received Request Dispatching Event from Application==
+|||
+loop Application Running
+    |||
+    ModBusApp -> EventHandler: Request dispatch Events
+    |||
+    activate ModBusApp
+    activate EventHandler
+    EventHandler -> EventDispatcher: Request dispatch Events from event queue
+    |||
+    activate EventDispatcher
+    alt Events Available in Event Queue
+        EventDispatcher -> EventDispatcher: Collect all available events\n(In current LifeCycle)
+        loop Process Each Event
+            EventDispatcher -> EventDispatcher: Parsing event information
+            EventDispatcher -> EventHandler: Request get receiver with Id:\n{ReceiverId from Event}
+            EventHandler --> EventDispatcher: Return Receiver List\n(All registered receivers for the Id)
+            alt #GreenYellow Receiver(s) Found
+                loop Notify Each Receiver
+                    EventDispatcher -> Receiver: Notify Event Received
+                    activate Receiver
+                    Receiver -> Receiver: Handle the Event
+                    Receiver --> EventDispatcher: Event Processed Status
+                    deactivate Receiver
+                    |||
+                end
+                EventDispatcher -> EventDispatcher: Remove event from event queue
+                |||
+            else #LightPink No Receiver Found
+                EventDispatcher -> EventDispatcher: Handle No Receiver Scenario\n(Log Warning / Discard Event)
+                |||
+            end
+        end
+        EventDispatcher --> EventHandler: Dispatching Events Completed Status
+        |||
+    else #LightPink No Events in Event Queue
+        EventDispatcher --> EventHandler: No Events
+        |||
+    end
+    deactivate  EventDispatcher
+    deactivate ModBusApp
+    deactivate EventHandler
+end
+@enduml
