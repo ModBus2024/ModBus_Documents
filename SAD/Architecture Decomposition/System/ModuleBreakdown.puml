@@ -1,0 +1,123 @@
+@startuml
+title Architecture Decomposition - ModBusApplication (Component View)
+
+skinparam componentStyle rectangle
+
+' ========================
+' External actors/systems
+' ========================
+actor User
+actor "Operating System\n(Windows/Linux)" as OS
+actor "ModBus Devices" as DEV
+actor "Device Spec Files" as SPEC
+
+
+' ========================
+' UI Layer
+' ========================
+package "UI Layer\n(Qt/QML)" <<Layer>> {
+    component "UI FrontEnd\n(QML Views)" as UI
+}
+
+' ========================
+' Application / API Layer
+' ========================
+package "Application / API Layer\n(ModBusAPI)" <<Layer>> {
+    component "ModBusUIEventHelper" as UIEvent
+    component "ModBusUIDataHelper"  as UIData
+    component "ModBusUIFormatHelper" as UIFormat
+}
+
+' ========================
+' Service Layer
+' ========================
+package "Service Layer" <<Layer>> {
+    component "SystemService" as SysSvc
+    component "ConnectService" as ConnSvc
+    component "CommService" as CommSvc
+    component "ConfigurationService" as CfgSvc
+    component "SceneService" as SceneSvc
+    component "DiagService" as DiagSvc
+}
+
+' ========================
+' Backend Framework Layer
+' ========================
+package "Backend Framework Layer" <<Layer>> {
+    component "Core" as Core
+    component "EventSystem" as EventSys
+    component "Thread / Timer" as ThreadTimer
+    component "WatchDog" as WatchDog
+    component "Monitors" as Monitors
+    component "Factory" as Factory
+    component "Components" as Components
+    component "SharedData" as SharedData
+}
+
+' ========================
+' Infrastructure Layer
+' (ModBus Interface + Data Model)
+' ========================
+package "ModBus Interface Layer" <<Layer>> {
+    component "ModBusCodec" as Codec
+    component "ModBusFrame" as Frame
+    component "Serial/TCP Driver" as Driver
+}
+
+package "Data Model Layer\n(DeviceDB / FileDB)" <<Layer>> {
+    component "DeviceDB" as DeviceDB
+    component "FileDB" as FileDB
+}
+
+' ========================
+' Relationships
+' ========================
+
+User --> UI : Interacts
+
+UI --> UIEvent : User actions
+UIData --> UI : Data for visualization
+UIFormat --> UI : Formatted values
+
+UIEvent --> SysSvc : App control
+UIEvent --> ConnSvc
+UIEvent --> CommSvc
+UIEvent --> CfgSvc
+UIEvent --> SceneSvc
+UIEvent --> DiagSvc
+
+' Services use helpers/data
+SysSvc --> SharedData
+SceneSvc --> SharedData
+CommSvc --> SharedData
+DiagSvc --> SharedData
+
+' Services depend on framework
+SysSvc --> EventSys
+ConnSvc --> EventSys
+CommSvc --> ThreadTimer
+DiagSvc --> EventSys
+WatchDog --> CommSvc
+
+' Config & data model
+CfgSvc --> FileDB : load spec
+FileDB --> DeviceDB : define registers
+
+' Services <-> ModBus interface
+ConnSvc --> Driver : open/close conn
+CommSvc --> Codec : build/parse frames
+Codec --> Frame
+Driver --> DEV : RTU/TCP\nrequests/responses
+
+' OS dependencies
+Driver --> OS
+ThreadTimer --> OS
+
+' UI reading data
+UIData --> DeviceDB
+UIData --> SharedData
+
+' Specs file input
+SPEC --> FileDB
+
+@enduml
