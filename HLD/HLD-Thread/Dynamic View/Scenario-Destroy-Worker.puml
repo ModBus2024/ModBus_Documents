@@ -1,0 +1,93 @@
+@startuml Scenario-Destroy-Worker
+participant "Caller\n(Core, Services,...)" as Caller
+box "Thread Management" #LightYellow
+    participant "ModBusThreadMonitor" as ThreadMonitor
+    participant "ModBusThread" as Thread
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Caller request to Destroy Worker and Clean Up==
+|||
+Caller -> ThreadMonitor: Request to destroy Worker\n(ThreadID, WaitTime, ForceDestroyFlag)
+activate ThreadMonitor
+ThreadMonitor -> ThreadMonitor: Validate ThreadID is valid or not
+alt ThreadID is valid
+    ThreadMonitor -> ThreadMonitor: Validate Thread is LEGAL or not
+    alt Thread is LEGAL
+        ThreadMonitor -> ThreadMonitor: Validate Thread is ACTIVE or not
+        alt Thread is ACTIVE
+            ThreadMonitor -> Thread: Request to stop ModBusThread MainLoop\n(WaitTime, ForceDestroyFlag)
+            activate Thread
+            Thread -> Thread: Check if Currrent running Thread is not the Target Thread
+            alt Current running Thread is not the Target Thread
+                Thread -> Thread: Post a Quit Event into ModBusThread MainLoop
+                Thread -> Thread: Wait for ModBusThread MainLoop to exit\n(WaitTime)
+                ... ModBusThread MainLoop is exiting ...
+                alt #Lime ModBusThread MainLoop exited successfully within WaitTime
+                    Thread --> ThreadMonitor: Return success: E_STOP_OK
+                    |||
+                else #Yellow ModBusThread MainLoop did NOT exit within WaitTime
+                    alt ForceDestroyFlag is TRUE
+                        Thread -> Thread: Force TERMINATE ModBusThread
+                        Thread -> Thread: Wait for ModBusThread to be TERMINATED\n(FORCE_TERMINATE_TIME_OUT)
+                        ... ModBusThread is being TERMINATED ...
+                        alt #Lime ModBusThread TERMINATED successfully
+                            Thread --> ThreadMonitor: Return success: E_FORCE_TERMINATED_ISSUED
+                            |||
+                        else #Pink ModBusThread TERMINATION failed
+                            Thread --> ThreadMonitor: Return failure: E_FORCE_JOIN_TIMED_OUT
+                            |||
+                        end
+                        |||
+                    else #Pink ForceDestroyFlag is FALSE
+                        Thread --> ThreadMonitor: Return failure: E_WAIT_TIMED_OUT
+                        |||
+                    end
+                    |||
+                end
+                |||
+            else #Pink Current running Thread is the Target Thread
+                Thread --> ThreadMonitor: Return error: E_CALLED_FROM_SAME_THREAD
+                deactivate Thread
+                |||
+            end
+            deactivate Thread
+            alt Destroy RESULT CODE is success (E_STOP_OK or E_FORCE_TERMINATED_ISSUED)
+                ThreadMonitor -> Thread: Request to clean up ModBusThread resources\n(QThread::deleteLater())
+                ThreadMonitor -> ThreadMonitor: Remove ModBusThread from internal management list 
+                ThreadMonitor --> Caller: Return success: ModBusThread destroyed successfully
+                |||
+                note across #Lime
+                    After this, ModBusThread will be destroyed safely later by Qt Framework.
+                    Before ModBusThread is destroyed, QThread::finished() signal will be emitted:
+                    1. If ModBusThread has an Internal Timer, this Timer will be destroyed after QThread::finished() is emitted (Due to QObject binding relationship established when ModBusTimer created).
+                    2. ModBusThreadMonitor will be notified the destruction event for Internal Timer and roll back the Temporary TimerID into TimerID FIFO Pool.
+                end note
+                |||
+            else Destroy RESULT CODE is failure
+                note across #LightYellow
+                    Some error occurred during ModBusThread destruction process.
+                    ThreadMonitor will raise a DTC code to DiagManagerService for further analysis.
+                    This logic still in development...
+                end note
+                |||
+            end
+            |||
+        else #Pink Thread is NOT ACTIVE
+            note over ThreadMonitor #LightYellow
+                ModBusThread requested to be destroyed is not ACTIVE.
+                Skipped destroy request.
+            end note
+            ThreadMonitor --> Caller: Return failure: ModBusThread is NOT ACTIVE
+            |||
+        end
+        |||
+    else #Pink Thread is NOT LEGAL
+        ThreadMonitor --> Caller: Return error: Thread is NOT LEGAL
+        |||
+    end
+else #Pink ThreadID is not valid
+    ThreadMonitor --> Caller: Return error: Invalid ThreadID
+    deactivate ThreadMonitor
+@enduml

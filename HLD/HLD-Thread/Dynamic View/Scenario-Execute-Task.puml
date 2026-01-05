@@ -1,0 +1,90 @@
+@startuml Scenario-Schedule-and-execute-an-immediate-task
+participant "Caller\n(Core, Services,...)" as Caller
+box "Thread Management" #LightYellow
+    participant "ModBusThreadMonitor" as ThreadMonitor
+    participant "ModBusThread" as Thread
+    participant "ModBusTask" as Task
+end box
+box "Timer Management" #LightBlue
+    participant "ModBusTimerMonitor" as TimerMonitor #Yellow
+    participant "ModBusTimer" as Timer #Yellow
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==ModBusThread executes the immediate Task in its MainLoop==
+|||
+note across #LightBlue
+    In Each Cycle of ModBusThread MainLoop:
+    1. Check Task Queue for Tasks.
+    2. If Task is found, dequeue and execute it.
+end note
+loop MainLoop Cycle
+    loop All Task in Task Queue
+        Thread -> Thread: Move Task Pointer from Task Queue\nto Running Task Queue
+    end
+    activate Thread
+    loop All Tasks in Running Task Queue
+        Thread -> Thread: Perform ModBusTask
+        activate Thread
+        Thread -> Thread: Validate Task is valid or not
+        alt Task is valid
+            Thread -> Task: Check Task Deadline is reached or not
+            activate Task
+            Task -> Task: Get current time\nand compare with Deadline
+            Task --> Thread: Return Deadline check result
+            deactivate Task
+            |||
+            alt Deadline is reached
+                Thread -> Task: Request to execute Task
+                activate Task
+                |||
+                Task -> Caller: Execute the actual Task Callback function\n(CallBack)
+                destroy Task
+                |||
+                note across #Lime
+                    Assigned Task has been executed successfully.
+                end note
+                |||
+            else #Yellow Deadline is NOT reached
+                Thread -> Task: Check remaining time to Deadline
+                activate Task
+                Task -> Task: Calculate remaining time\nUntil Deadline
+                Task --> Thread: Return remaining time to Deadline
+                deactivate Task
+                |||
+                Thread -> TimerMonitor: Request to Perform ModBusTask again (singleShot)\nafter remaining time to Deadline
+                deactivate Thread
+                activate TimerMonitor
+                TimerMonitor -> Timer: Create ModBusTimer instance\n(singleShot)
+                activate Timer
+                ... After remaining time to Deadline ...
+                note across #LightBlue
+                    Deadline reached. Timer Callback is triggered.
+                end note
+                |||
+                Timer ->> Thread: Notify ModBusThread to re-perform the Task
+                destroy Timer
+                activate Thread
+                |||
+                Thread ->> Task: Request to execute Task again
+                activate Task
+                |||
+                Task ->> Caller: Execute the actual Task Callback function\n(CallBack)
+                destroy Task
+                |||
+                note across #Lime
+                    Assigned Task has been executed successfully.
+                end note
+                |||
+            end
+            |||
+        else #Pink Task is not valid
+            note across #Red
+                Assigned Task is INVALID. Skip this Task execution.
+            end note
+        end
+    end
+end loop
+deactivate Thread
+@enduml

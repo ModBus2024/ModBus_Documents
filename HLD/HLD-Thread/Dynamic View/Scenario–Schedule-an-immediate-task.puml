@@ -1,0 +1,63 @@
+@startuml Scenario-Schedule-an-immediate-task
+participant "Caller\n(Core, Services,...)" as Caller
+box "Thread Management" #LightYellow
+    participant "ModBusThreadMonitor" as ThreadMonitor
+    participant "ModBusThread" as Thread
+    participant "ModBusTask" as Task
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Caller request to schedule an immediate Task==
+|||
+Caller -> ThreadMonitor: Request to assign Task\n(ThreadID, Task Informations)
+activate ThreadMonitor
+ThreadMonitor -> ThreadMonitor: Validate ThreadID is valid or not
+alt ThreadID is valid
+    ThreadMonitor -> ThreadMonitor: Validate Thread is ACTIVE or not
+    alt Thread is ACTIVE
+        ThreadMonitor -> Thread: Request to schedule immediate Task\n(Task Informations)
+        activate Thread
+        Thread -> Thread: Validate Task Queue is not full
+        alt Task Queue is not full
+            Thread -[#Purple]> Task: Wrap Task Infor and Create ModBusTask instance\n(Wrapped Callback, deadline=std::chrono::steady_clock::now())
+            activate Task
+            Task -> Task: Initialize ModBusTask instance
+            Task --> Thread: Return ModBusTask instance
+            deactivate Task
+            |||
+            alt ModBusTask instance created successfully
+                Thread -> Thread: Enqueue ModBusTask into Task Queue
+                |||
+                note across #Lime
+                    Immediate Task is scheduled successfully.\n
+                    ModBusThread will pick up and execute the Task in its MainLoop ASAP.
+                end note
+                |||
+                Thread -> ThreadMonitor: Return success: Immediate Task scheduled successfully
+                ThreadMonitor --> Caller: Return success: Immediate Task scheduled successfully
+                |||
+            else ModBusTask instance creation failed
+                Thread -[#Red]-> ThreadMonitor: Throw exception: Failed to create ModBusTask
+                ThreadMonitor --> Caller: Return error: Failed to create ModBusTask
+            |||
+            end
+            |||
+        else #Pink Task Queue is full
+            Thread -[#Red]-> ThreadMonitor: Throw exception: Immediate Task Queue is FULL
+            deactivate Thread
+            ThreadMonitor --> Caller: Return error: Immediate Task Queue is FULL
+            |||
+        end
+        |||
+    else #Pink Thread is NOT ACTIVE
+        ThreadMonitor --> Caller: Return error: Thread is NOT ACTIVE
+        |||
+    end
+    |||
+else #Pink ThreadID is not valid
+    ThreadMonitor --> Caller: Return error: Invalid ThreadID
+    deactivate ThreadMonitor
+    |||
+end
+@enduml

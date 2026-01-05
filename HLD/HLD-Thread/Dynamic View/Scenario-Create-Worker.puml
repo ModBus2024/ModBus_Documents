@@ -1,0 +1,85 @@
+@startuml Scenario-Create-Worker
+participant "Caller\n(Core, Services,...)" as Caller
+box "Thread Management" #LightYellow
+    participant "ModBusThreadMonitor" as ThreadMonitor
+    participant "ModBusThread" as Thread
+end box
+box "Timer Management" #LightBlue
+    participant "ModBusTimerMonitor" as TimerMonitor
+    participant "ModBusTimer" as Timer
+end box
+box "CoMod" #Cyan
+    participant "Timer Algorithm" as TimerAlgorithm
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Caller request to create Worker==
+|||
+Caller -> ThreadMonitor: Request to create Worker\n(ThreadID)
+activate ThreadMonitor
+ThreadMonitor -> ThreadMonitor: Validate ThreadID is valid or not
+alt ThreadID is valid
+    ThreadMonitor -> Thread: Create ModBusThread instance\n(ThreadID)
+    activate Thread
+    Thread --> ThreadMonitor: Return ModBusThread instance
+    alt ModBusThread instance created successfully
+        ThreadMonitor -> Thread: Request start MainLoop
+        Thread -> Thread: Start MainLoop
+        activate Thread
+        Thread -> Thread: Check ThreadID is CORE THREAD or not
+        opt ThreadID is NOT CORE THREAD
+            Thread -> Thread: Check Internal Timer was created or not
+            alt Internal Timer was NOT created
+                Thread -> TimerAlgorithm: Request new Temporary TimerID for Worker Thread
+                activate TimerAlgorithm
+                TimerAlgorithm --> Thread: Return Temporary TimerID
+                deactivate TimerAlgorithm
+                Thread -> TimerMonitor: Request Create ModBusTimer\n(Temporary TimerID, mainLoop CallBack)
+                activate TimerMonitor
+                TimerMonitor -> Timer: Create ModBusTimer instance\n(Temporary TimerID, mainLoop CallBack)
+                activate Timer
+                Timer -> Timer: Initialize ModBusTimer
+                Timer --> TimerMonitor: Return ModBusTimer instance
+                deactivate Timer
+                TimerMonitor --> Thread: Return creation status
+                |||
+                alt ModBusTimer instance created successfully
+                    Thread -> Thread: Store Internal TimerID 
+                    Thread -> TimerMonitor: Request start ModBusTimer (Internal TimerID)
+                    deactivate TimerMonitor
+                    |||
+                else #Pink ModBusTimer instance creation failed
+                    Thread -> TimerAlgorithm: Roll Back Temporary TimerID into FIFO
+                    Thread -[#Red]-> ThreadMonitor: Throw exception: Failed to create Internal Timer
+                    |||
+                end
+                |||
+            else Internal Timer was created
+                Thread -> TimerMonitor: Request Re-Start ModBusTimer (Internal TimerID)
+                |||
+            end
+            |||
+        end
+        Thread -> Thread: Run base QThread MainLoop
+        |||
+        note across #Lime 
+            ModBusThread is now running its MainLoop
+        end note
+        |||
+        deactivate Thread
+        Thread --> ThreadMonitor: Return success
+        deactivate Thread
+        ThreadMonitor --> Caller: Return success
+        |||
+    else #Pink ModBusThread instance creation failed
+        ThreadMonitor --> Caller: Return error: Failed to create ModBusThread
+        |||
+    end
+    |||
+else #Pink ThreadID is not valid
+    ThreadMonitor --> Caller: Return error: Invalid ThreadID
+    |||
+    deactivate ThreadMonitor
+end
+@enduml
