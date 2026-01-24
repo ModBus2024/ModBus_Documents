@@ -1,0 +1,82 @@
+@startuml Scenario-Schedule-Periodic-Timer
+
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor
+    participant "ModBusTimer" as Timer
+    participant "TimerState" as TimerState
+end box
+participant "ModBusThreadMonitor" as ThreadMonitor #LightBlue
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Caller request to schedule a Periodic Timer==
+|||
+Caller -> TimerMonitor: Request to create a Periodic ModBusTimer\n(_TimerId, _delayMs, _timeout, _pCallBack, _threadId)
+activate TimerMonitor
+TimerMonitor -> TimerMonitor: Check if _TimerId is valid
+alt TimerId is valid
+    TimerMonitor -> TimerMonitor: Check TimerId is Main Timer or Temp Timer
+    opt TimerId is Temp Timer
+        TimerMonitor -> TimerMonitor: Check Temp Timer buffer is overflowed
+        opt#Gold #Pink Temp Timer buffer is overflowed (100 Temp Timers are activating)
+            TimerMonitor --> Caller: Return error (Temp Timer buffer overflow)
+            |||
+        end
+        |||
+    end
+    TimerMonitor -> TimerMonitor: Check if TimerId is already existed
+    opt #Yellow TimerId is already existed
+        TimerMonitor --> Caller: Return success (TimerId already existed)
+        |||
+    end
+    TimerMonitor -> Timer: Create ModBusTimer instance
+    activate Timer
+    Timer -> Timer: Initialize ModBusTimer
+    activate Timer
+    Timer -> TimerState: Init all States
+    activate TimerState
+    TimerState --> Timer: State init successfully
+    deactivate TimerState
+    Timer -> Timer: Change current State to STOPPED
+    deactivate Timer
+    Timer --> TimerMonitor: Return ModBusTimer instance
+    deactivate Timer
+    alt Periodic Timer was be created successfully (No exception)
+        TimerMonitor -> TimerMonitor: Check if _threadId is valid
+        opt _threadId is valid
+            TimerMonitor -> ThreadMonitor: Request to move ModBusTimer to specified ModBusThread\n(ModBusTimer Instance, _threadId)
+            activate ThreadMonitor #LightBlue
+            ThreadMonitor -> ThreadMonitor: Find ModBusThread by _threadId
+            alt ModBusThread is found
+                ThreadMonitor -> ThreadMonitor: Attach ModBusTimer to ModBusThread
+                ThreadMonitor --> TimerMonitor: Return success
+                |||
+                TimerMonitor -> Timer: Set owner ThreadId
+                |||
+            else ModBusThread is not found
+                ThreadMonitor --> TimerMonitor: Dump warning Log and Return error
+                |||
+            end
+            deactivate ThreadMonitor
+            |||
+        end
+        |||
+        note across #Yellow
+            If _threadId is invalid or not existed, so the ModBusTimer will running in caller thread
+        end note
+        |||
+        TimerMonitor -> Timer: Set Cleaning Callback
+        TimerMonitor -> TimerMonitor: Stored Periodic Timer
+        |||
+    else #Pink Failed to create Periodic Timer (Exception thrown)
+        TimerMonitor --> Caller: Return error (Exception message)
+        |||
+    end
+    |||
+else #Pink TimerId is invalid
+    TimerMonitor --> Caller: Return error (Invalid TimerId)
+    |||
+end
+deactivate TimerMonitor
+@enduml

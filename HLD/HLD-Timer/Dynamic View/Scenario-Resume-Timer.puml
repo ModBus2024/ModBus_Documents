@@ -1,0 +1,55 @@
+@startuml Scenario-Resume-Timer
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor
+    participant "ModBusTimer" as Timer
+    participant "ModBusTimerState" as TimerState #Yellow
+end box
+participant "ModBusThread" as Thread #LightBlue
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Resume ModBusTimer requested==
+|||
+Caller -> TimerMonitor: Request resume Timer (timerId)
+TimerMonitor ->> Timer: Resume Timer
+activate Timer
+Timer ->> Timer: Get current TimerState
+alt Current TimerState is valid
+    Timer ->> TimerState: Trigger Current State's perform Resume action
+    |||
+    activate TimerState
+    alt Current state is ecTimerState::PAUSED
+        TimerState ->> Timer: Change state(ecTimerState::STARTED)
+        activate Timer
+        Timer ->> TimerState: Init State (ecTimerState::STARTED)
+        activate TimerState
+        TimerState ->> TimerState: Get remaining time\n(from PAUSED state)
+        TimerState ->> Timer: Set Paused/Stopped flags to false
+        TimerState ->> Timer: Request start Timer (remaining time)
+        deactivate TimerState
+        |||
+        alt Remaining time is 0
+            Timer ->> Caller: Execute job
+            Caller -->> Timer: Job executed
+            Timer ->> Thread: Register timeout event to owner Thread Event's loop\n(Start ModBusTimer through QTimer::start())
+        |||
+        else Remaining time > 0
+            Timer ->> Thread: Register timeout event to owner Thread Event's loop\n(Start ModBusTimer through QTimer::start())
+        |||
+        end
+        deactivate Timer
+        Timer -->> TimerMonitor: Return Resume Timer successed
+        |||
+    else #Yellow Current state is not ecTimerState::PAUSED
+        Timer -->> TimerMonitor: Return Resume Timer failed\n(Cannot Resume on Current State)
+        |||
+    end
+    |||
+else #Pink Current TimerState is invalid
+    Timer -->> TimerMonitor: Return Resume Timer failed\n(Invalid State)
+    |||
+end
+deactivate Timer
+deactivate TimerMonitor
+@enduml

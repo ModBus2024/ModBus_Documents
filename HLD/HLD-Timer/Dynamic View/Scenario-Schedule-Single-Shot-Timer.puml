@@ -1,0 +1,54 @@
+@startuml Scenario-Schedule-Single-Shot-Timer
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor
+    participant "ModBusTimer" as Timer
+end box
+participant "ModBusThreadMonitor" as ThreadMonitor #LightBlue
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Caller request to schedule a Single-Shot Timer==
+|||
+Caller -> TimerMonitor: Request to schedule a Single-Shot Timer\n(_delayMs, _pCallBack, _threadId)
+activate TimerMonitor
+TimerMonitor -> TimerMonitor: Check Callable is valid
+alt Callable is valid
+    TimerMonitor -> Timer: Request to schedule Single-Shot Timer\n(_delayMs, _pCallBack, _threadId) (Static Method)
+    activate Timer
+    Timer -> Timer: Check _threadId is valid
+    opt _threadId is valid
+        Timer -> Timer: Create a QObject instance (pContext)
+        opt QObject instance is created successfully
+            Timer -> ThreadMonitor: Request to register QObject to specified ModBusThread\n(pContext, _threadId)
+            activate ThreadMonitor #LightBlue
+            ThreadMonitor -> ThreadMonitor: Find ModBusThread by _threadId
+            opt #Lime ModBusThread is found
+                ThreadMonitor -> ThreadMonitor: Attach QObject to ModBusThread
+                ThreadMonitor --> Timer: Return success
+                |||
+                Timer -> Timer: Request QTimer performed a singleShot event with pContext\nTime out value is _delayMs\n(Set Single-Shot and Callback to execute)
+                Timer --> TimerMonitor: Return success (Single-Shot Timer is scheduled)
+                |||
+                TimerMonitor --> Caller: Return success
+                ... After _delayMs interval ...
+                Timer ->> Caller: Execute callback after _delayMs time out (In Specified thread)
+                Timer ->> Timer: Clean up pContext QObject
+                |||
+            end
+            |||
+        end
+        |||
+    end
+    opt #Yellow _threadId is invalid or Context QObject creation failed or ModBusThread is not found
+        Timer -> Timer: Create a temporary QTimer with time out value is _delayMs
+        ... After _delayMs interval ...
+        Timer ->> Caller: Execute callback after _delayMs time out (In Same thread)
+        |||
+    end
+    |||
+else #Pink Callable is invalid
+    TimerMonitor --> Caller: Return error (Callable is invalid)
+    |||
+end
+@enduml

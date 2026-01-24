@@ -1,0 +1,61 @@
+@startuml Scenario-Restart-Timer
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor
+    participant "ModBusTimer" as Timer
+    participant "ModBusTimerState" as TimerState #Yellow
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Restart ModBusTimer requested==
+|||
+Caller -> TimerMonitor: Request restart Timer\n(timerId, _delay, _timeout)
+TimerMonitor ->> Timer: Restart Timer\n(_delay, _timeout)
+activate Timer
+Timer ->> Timer: Get current TimerState
+alt Current TimerState is valid
+    Timer ->> TimerState: Request perform Refresh action 
+    note over Timer
+        Refresh Timer Detailed flow can be see at
+        Scenario-Refresh-Timer.puml
+    end note
+    activate TimerState
+    TimerState ->> TimerState: Update _delay\nand _timeout values
+    |||
+    opt Timer is not in STOPPED state
+        |||
+        TimerState ->> Timer: Request changes state to ecTimerState::STOPPED
+        Timer ->> TimerState: Init State (ecTimerState::STOPPED)
+        |||
+    end
+    deactivate TimerState
+    |||
+    note across #Yellow
+
+        From now, Timer will enter STOPPED State with new _delay and _timeout values
+
+    end note
+    |||
+    Timer ->> TimerState: Request perform Start action
+    note over Timer
+        Start Timer Detailed flow can be see at
+        Scenario-Start-Timer.puml
+    end note
+    activate TimerState
+    TimerState ->> Timer: Request changes state to ecTimerState::STARTED
+    Timer ->> TimerState: Init State (ecTimerState::STARTED)
+    |||
+    note across #Lime
+
+        From now, Timer started with new _delay and _timeout values
+
+    end note
+    |||
+else #Pink Current TimerState is invalid
+    Timer -->> TimerMonitor: Return Restart Timer failed\n(Invalid State)
+    |||
+end
+deactivate Timer
+deactivate TimerMonitor
+@enduml

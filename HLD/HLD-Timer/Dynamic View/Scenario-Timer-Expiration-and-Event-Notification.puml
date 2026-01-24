@@ -1,0 +1,44 @@
+@startuml Scenario-Timer-Expiration-and-Event-Notification
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor
+    participant "ModBusTimer" as Timer
+end box
+participant "ModBusThread" as Thread #LightBlue
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Timer Creation and Started==
+Caller -> TimerMonitor: createTimer(timerId, delay, timeout, callBack, threadId)
+activate TimerMonitor
+TimerMonitor -> Timer : new ModBusTimer(timerId, delay, timeout, callBack, threadId)
+activate Timer
+Timer -> Timer: Set callBack function
+Timer --> TimerMonitor: return Timer instance
+deactivate Timer
+TimerMonitor --> Caller: Return Timer creation success
+|||
+Caller -> TimerMonitor: Request start Timer (timerId)
+TimerMonitor ->> Timer: Start Timer (Running in owner ModBusThread)
+Timer ->> Thread: Register Timeout Event for monitoring
+activate Timer
+activate Thread
+|||
+==Timer Expiration and Event Notification==
+|||
+loop Timer is Running
+    ... Timeout Interval ...
+    Thread ->> Timer: Notify Timer Expiration
+    |||
+    Timer ->> Timer: Handle Timeout Event
+    activate Timer
+    Timer ->> Timer: Check callBack function
+    opt#Gold #Lime callBack is not null
+        |||
+        Timer ->> Caller: Invoke callBack function
+        |||
+    end
+    deactivate Timer
+    |||
+end
+@enduml

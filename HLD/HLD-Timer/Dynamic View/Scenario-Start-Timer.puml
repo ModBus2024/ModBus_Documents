@@ -1,0 +1,64 @@
+@startuml Scenario-Start-Timer
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor
+    participant "ModBusTimer" as Timer
+    participant "ModBusTimerState" as TimerState #Yellow
+end box
+participant "ModBusThread" as Thread #LightBlue
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Timer created==
+|||
+Caller -> TimerMonitor: createTimer\n(timerId, delay, timeout, callBack, threadId)
+activate TimerMonitor
+TimerMonitor -> Timer : new ModBusTimer\n(timerId, delay, timeout, callBack, threadId)
+activate Timer
+Timer -> Timer: Timer initialized
+Timer --> TimerMonitor: return Timer instance
+deactivate Timer
+|||
+==Start ModBusTimer requested==
+Caller -> TimerMonitor: Request start Timer (timerId)
+TimerMonitor ->> Timer: Start Timer\n(Running in owner ModBusThread)
+activate Timer
+Timer ->> Timer: Get current TimerState
+alt Current TimerState is valid
+    Timer ->> TimerState: Trigger Current State's perform Start action
+    |||
+    activate TimerState
+    alt Current state is ecTimerState::STOPPED
+        TimerState ->> Timer: Change state(ecTimerState::STARTED)
+        activate Timer
+        Timer ->> TimerState: Init State (ecTimerState::STARTED)
+        activate TimerState
+        TimerState ->> TimerState: Calculate delay interval\n(based on previous state)
+        TimerState ->> Timer: Set Paused/Stopped flags to false
+        TimerState ->> Timer: Request start Timer (delay interval)
+        deactivate TimerState
+        |||
+        alt Delay Interval is 0
+            Timer ->> Caller: Execute job
+            Caller -->> Timer: Job executed
+            Timer ->> Thread: Register timeout event to owner Thread Event's loop\n(Start ModBusTimer through QTimer::start())
+        |||
+        else Delay Interval > 0
+            Timer ->> Thread: Register timeout event to owner Thread Event's loop\n(Start ModBusTimer through QTimer::start())
+        |||
+        end
+        deactivate Timer
+        Timer -->> TimerMonitor: Return Start Timer successed
+        |||
+    else #Yellow Current state is not ecTimerState::STOPPED
+        Timer -->> TimerMonitor: Return Start Timer failed\n(Cannot Start on Current State)
+        |||
+    end
+    |||
+else #Pink Current TimerState is invalid
+    Timer -->> TimerMonitor: Return Start Timer failed\n(Invalid State)
+    |||
+end
+deactivate Timer
+deactivate TimerMonitor
+@enduml

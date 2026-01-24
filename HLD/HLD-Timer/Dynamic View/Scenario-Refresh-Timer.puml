@@ -1,0 +1,52 @@
+@startuml Scenario-Refresh-Timer
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor <<Singleton>>
+    participant "ModBusTimer" as Timer
+    participant "ModBusTimerState" as TimerState #Yellow
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Refresh ModBusTimer requested==
+|||
+Caller -> TimerMonitor: Request refresh Timer\n(timerId, newDelay, newTimeout)
+activate TimerMonitor
+TimerMonitor ->> Timer: Refresh Timer \n(newDelay, newTimeout)
+activate Timer
+Timer ->> Timer: Get current TimerState
+alt Current TimerState is valid
+    Timer ->> TimerState: Trigger Current State's perform Refresh action
+    |||
+    activate TimerState
+    alt Current state is ecTimerState::STARTED or ecTimerState::PAUSED
+        TimerState ->> Timer: Update delay and timeout values
+        TimerState ->> Timer: Request change State to ecTimerState::STOPPED
+        activate Timer #Blue
+        Timer ->> TimerState: Init State (ecTimerState::STOPPED)
+        activate TimerState
+        TimerState ->> Timer: Request stop Timer
+        deactivate TimerState
+        deactivate Timer
+        note across #Lime
+            Timer is stopped and apply new delay and timeout values.
+        end note
+        |||
+    else Current state is ecTimerState::STOPPED
+        |||
+        TimerState ->> Timer: Update delay and timeout values
+        |||
+    end
+    |||
+    note across #Lime
+        After Refresh, Timer will enter STOPPED state.
+        New delay and timeout values are applied.
+    end note
+    |||
+else #Pink Current TimerState is invalid
+    Timer -->> TimerMonitor: Return Refresh Timer failed\n(Invalid State)
+    |||
+end
+deactivate Timer
+deactivate TimerMonitor
+@enduml

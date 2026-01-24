@@ -1,0 +1,55 @@
+@startuml Scenario-Pause-Timer
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor <<Singleton>>
+    participant "ModBusTimer" as Timer
+    participant "ModBusTimerState" as TimerState #Yellow
+end box
+participant "ModBusThread" as Thread #LightBlue
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Pause ModBusTimer requested==
+|||
+Caller -> TimerMonitor: Request pause Timer (timerId)
+activate TimerMonitor
+TimerMonitor ->> Timer: Pause Timer
+activate Timer
+Timer ->> Timer: Get current TimerState
+alt Current TimerState is valid
+    Timer ->> TimerState: Trigger Current State's perform Pause action
+    |||
+    activate TimerState
+    alt Current state is ecTimerState::STARTED
+        TimerState -[bold,#Blue]>> Timer: Get remaining time until timeout
+        TimerState ->> Timer: Change state(ecTimerState::PAUSED)
+        activate Timer
+        Timer ->> TimerState: Init State (ecTimerState::PAUSED)
+        activate TimerState
+        TimerState ->> Timer: Check Paused flag status
+        |||
+        TimerState ->> Timer: Request stop Timer
+        Timer ->> Thread: Unregister timeout event from owner Thread Event's loop\n(Stop ModBusTimer through QTimer::stop())
+        note across #Lime
+
+            After this time, Timer Stopped
+
+        end note
+        TimerState ->> Timer: Set Paused flags to True\nSet Stopped flag to False
+        deactivate TimerState
+        deactivate Timer
+        Timer -->> TimerMonitor: Return Pause Timer successed
+        TimerMonitor -->> Caller: Return Pause Timer successed
+        |||
+    else #Yellow Current state is not ecTimerState::STARTED
+        Timer -->> TimerMonitor: Return Pause Timer failed\n(Cannot Pause on Current State)
+        |||
+    end
+    |||
+else #Pink Current TimerState is invalid
+    Timer -->> TimerMonitor: Return Pause Timer failed\n(Invalid State)
+    |||
+end
+deactivate Timer
+deactivate TimerMonitor
+@enduml

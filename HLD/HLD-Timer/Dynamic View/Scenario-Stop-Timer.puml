@@ -1,0 +1,59 @@
+@startuml Scenario-Stop-Timer
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor <<Singleton>>
+    participant "ModBusTimer" as Timer
+    participant "ModBusTimerState" as TimerState #Yellow
+end box
+participant "ModBusThread" as Thread #LightBlue
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+==Stop ModBusTimer requested==
+|||
+Caller -> TimerMonitor: Request stop Timer (timerId)
+activate TimerMonitor
+TimerMonitor ->> Timer: Stop Timer
+activate Timer
+Timer ->> Timer: Get current TimerState
+alt Current TimerState is valid
+    Timer ->> TimerState: Trigger Current State's perform Stop action
+    |||
+    activate TimerState
+    alt Current state is ecTimerState::STARTED or ecTimerState::PAUSED
+        TimerState ->> Timer: Change state(ecTimerState::STOPPED)
+        activate Timer
+        Timer ->> TimerState: Init State (ecTimerState::STOPPED)
+        activate TimerState
+        TimerState ->> Timer: Check Paused flag status
+        |||
+        opt Paused flag is false
+            |||
+            TimerState ->> Timer: Request stop Timer
+            Timer ->> Thread: Unregister timeout event from owner Thread Event's loop\n(Stop ModBusTimer through QTimer::stop())
+            |||
+        end
+        note across #Lime
+
+            After this time, Timer Stopped
+
+        end note
+        TimerState ->> Timer: Set Paused flags to false\nSet Stopped flag to true
+        TimerState ->> Timer: Reset interval value
+        deactivate TimerState
+        deactivate Timer
+        Timer -->> TimerMonitor: Return Stop Timer successed
+        TimerMonitor -->> Caller: Return Stop Timer successed
+        |||
+    else #Yellow Current state is not ecTimerState::STARTED or ecTimerState::PAUSED
+        Timer -->> TimerMonitor: Return Stop Timer failed\n(Cannot Stop on Current State)
+        |||
+    end
+    |||
+else #Pink Current TimerState is invalid
+    Timer -->> TimerMonitor: Return Stop Timer failed\n(Invalid State)
+    |||
+end
+deactivate Timer
+deactivate TimerMonitor
+@enduml

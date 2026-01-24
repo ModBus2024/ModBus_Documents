@@ -1,0 +1,99 @@
+@startuml Scenario-Destroy-Timer
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor <<Singleton>>
+    participant "ModBusTimer" as Timer
+end box
+box "CoMod" #Coral
+    participant "Timer Algorigthm" as CoMod
+end box
+box "ThreadManager" #LightBlue
+    participant "ModBusThread" as Thread
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+==Caller request a Timer to manage task==
+|||
+Caller -> TimerMonitor: Request to destroy a ModBusTimer\n(_TimerId)
+activate TimerMonitor
+TimerMonitor -> TimerMonitor: Check if _TimerId is valid
+alt TimerId is valid
+    TimerMonitor -> TimerMonitor: Check Timer current status
+    activate TimerMonitor #LightBlue
+    TimerMonitor -> TimerMonitor: Find ModBusTimer by _TimerId
+    alt ModBusTimer is found
+        TimerMonitor -> Timer: Get running status
+        activate Timer
+        Timer -> Timer: Check Stopped and Paused flags
+        Timer --> TimerMonitor: Return running status
+        deactivate Timer
+        alt Timer is running
+            TimerMonitor --> TimerMonitor: Return code E_TIMER_RUNNING
+            |||
+        else Timer is not running (Paused or Stopped flag is True)
+            TimerMonitor --> TimerMonitor: Return code E_TIMER_NOT_RUNNING
+            |||
+        end
+        |||
+    else ModBusTimer is not found
+        TimerMonitor --> TimerMonitor: Return code E_TIMER_NOT_ACTIVE
+        |||
+    end
+    deactivate TimerMonitor
+    |||
+    alt Return code is E_TIMER_RUNNING or E_TIMER_NOT_RUNNING
+        |||
+        opt Return code is E_TIMER_RUNNING
+            |||
+            note over TimerMonitor
+                Timer must be stopped before destroy.
+            end note
+            |||
+            TimerMonitor ->> Timer: Request to stop Timer before destroy\n(Performed in ModBusTimer's owner thread)
+            activate Timer
+            Timer ->> Thread: Unregister timeout event from owner Thread
+            |||
+            note over Timer #Lime
+                After this moment, Timer is stopped completely.
+            end note
+            |||
+            deactivate Timer
+        end
+        TimerMonitor ->> Timer: Request destroy ModBusTimer\n(Performed in ModBusTimer's owner thread)
+        activate Timer
+        Timer ->> Timer: Perform clean timer mechanism
+        activate Timer #Red
+        Timer ->> Timer: Clean all TimerState
+        Timer ->> TimerMonitor: Clean Timer\n(Via Callback to TimerMonitor)
+        activate TimerMonitor #Red
+        TimerMonitor ->> TimerMonitor: Lock mutex m_cleanTimerLock
+        TimerMonitor ->> TimerMonitor: Remove Timer from Timer list/map
+        opt Timer is Temporary Timer
+            TimerMonitor ->> CoMod: Enqueue Timer Id to Temp Timer buffer pool
+            |||
+        end
+        TimerMonitor ->> TimerMonitor: Unlock mutex m_cleanTimerLock
+        deactivate TimerMonitor
+        deactivate Timer
+        destroy Timer
+        |||
+        note across #Lime
+            ModBusTimer is destroyed completely.
+        end note
+        TimerMonitor --> Caller: Return success (ModBusTimer destroyed)
+        |||
+    else #Pink Return code is E_TIMER_NOT_ACTIVE
+        |||
+        TimerMonitor --> Caller: Return error (Timer is not active)
+        |||
+    end
+    |||
+else #Pink TimerId is invalid
+    |||
+    TimerMonitor --> Caller: Return error (invalid TimerId)
+    |||
+end
+deactivate TimerMonitor
+@enduml

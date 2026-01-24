@@ -1,0 +1,75 @@
+@startuml Scenario-Create-Timer
+participant "Caller" as Caller
+box "TimerManager" #LightYellow
+    participant "ModBusTimerMonitor" as TimerMonitor
+    participant "ModBusTimer" as Timer
+end box
+participant "ModBusThreadMonitor" as ThreadMonitor #LightBlue
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+==Caller request a Timer to manage task==
+|||
+Caller -> TimerMonitor: Request to create a ModBusTimer\n(_TimerId, _delayed, _timeout, _pCallBack, _threadId)
+activate TimerMonitor
+TimerMonitor -> TimerMonitor: Check if _TimerId is valid
+alt TimerId is valid
+    TimerMonitor -> TimerMonitor: Check TimerId is Main Timer or Temp Timer
+    opt TimerId is Temp Timer
+        TimerMonitor -> TimerMonitor: Check Temp Timer buffer is overflowed
+        opt#Gold #Pink Temp Timer buffer is overflowed (100 Temp Timers are activating)
+            TimerMonitor --> Caller: Return error (Temp Timer buffer overflow)
+            |||
+        end
+        |||
+    end
+    TimerMonitor -> TimerMonitor: Check if TimerId is already existed
+    opt TimerId is already existed
+        TimerMonitor --> Caller: Return success (TimerId already existed)
+        |||
+    end
+    TimerMonitor -> Timer: Create ModBusTimer instance
+    activate Timer
+    Timer -> Timer: Initialize ModBusTimer
+    Timer --> TimerMonitor: Return ModBusTimer instance
+    deactivate Timer
+    |||
+    alt ModBusTimer be created successfully
+        TimerMonitor -> TimerMonitor: Check if _threadId is valid
+        opt _threadId is valid
+            TimerMonitor -> ThreadMonitor: Request to move ModBusTimer to specified ModBusThread\n(ModBusTimer Instance, _threadId)
+            activate ThreadMonitor #LightBlue
+            ThreadMonitor -> ThreadMonitor: Find ModBusThread by _threadId
+            alt ModBusThread is found
+                ThreadMonitor -> ThreadMonitor: Attach ModBusTimer to ModBusThread
+                ThreadMonitor --> TimerMonitor: Return success
+                |||
+                TimerMonitor -> Timer: Set owner ThreadId
+                |||
+            else ModBusThread is not found
+                ThreadMonitor --> TimerMonitor: Dump warning Log and Return error
+                |||
+            end
+            deactivate ThreadMonitor
+            |||
+            note across #Yellow
+                If _threadId is invalid or not existed, so the ModBusTimer will running in caller thread
+            end note
+            |||
+            TimerMonitor -> Timer: Set Cleaning Callback
+            TimerMonitor --> Caller: Return success (ModBusTimer created and attached to ModBusThreadMonitor)
+            |||
+        end
+        |||
+    else #Pink ModBusTimer creation failed
+        TimerMonitor --> Caller: Return error (ModBusTimer creation failed)
+        |||
+    end
+    |||
+else #Pink TimerId is invalid
+    TimerMonitor --> Caller: Return error (invalid TimerId)
+    |||
+end
+
+@enduml
