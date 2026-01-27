@@ -1,0 +1,44 @@
+@startuml Scenario-QML-Component-Request-Get-Padding
+box "UI_QML" #LightGreen
+    participant "QML" as QML
+end box
+box "BackEnd Framework" #LightBlue
+    participant "ModBusApplication" as Application
+end box
+box "ModBus API" #LightYellow
+    participant "ModBusUIFormatHelper" as UIFormatHelper
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+== MainLoop Started - ModBusApplication display main window ==
+|||
+Application -> QML: Load Main QML File
+activate Application
+activate QML
+QML -> UIFormatHelper: Request get Component Padding\n(Item_Name, PaddingIndex)
+note over QML #Lime
+    - Item_Name: The name of the QML Component requesting padding
+    - PaddingIndex:
+    enum ePadding
+    {
+        TOP_PADDING,
+        LEFT_PADDING,
+        BOTTOM_PADDING,
+        RIGHT_PADDING
+    };
+end note
+activate UIFormatHelper
+UIFormatHelper -> UIFormatHelper: Lookup specified format\nin ModBusUIFormatHelper::m_propertyMap\nwith Item_Name
+alt Item_Name found in m_propertyMap
+    UIFormatHelper --> QML: Return Padding value\n(Based on PaddingIndex)
+    QML -> QML: Apply Padding value to UI Component
+    |||
+else #Pink Item_Name not found in m_propertyMap
+    UIFormatHelper --> QML: Return Empty Padding value
+    QML -> QML: Handle error case for missing UI Padding
+    |||
+end
+deactivate QML
+deactivate Application
+@enduml

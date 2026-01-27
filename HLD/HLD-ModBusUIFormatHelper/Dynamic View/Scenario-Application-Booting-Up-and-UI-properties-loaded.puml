@@ -1,0 +1,89 @@
+@startuml Scenario-Application-Booting-Up-and-UI-properties-loaded
+box "UI_QML" #LightGreen
+    participant "QML" as QML
+end box
+box "BackEnd Framework" #LightBlue
+    participant "ModBusApplication" as Application
+    participant "ModBusSharedData" as SharedData <<Singleton>>
+end box
+box "ModBus API" #LightYellow
+    participant "ModBusUILoader" as UILoader <<Singleton>>
+    participant "ModBusUIFormatHelper" as UIFormatHelper
+end box
+box "CoMod" #LightCyan
+    participant "Common Algorithm" as CommonAlgorithm
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+== Application Booting Up and UI properties loaded ==
+|||
+Application -> UILoader: Init UILoader
+activate Application
+activate UILoader
+UILoader -> UIFormatHelper: Create UIFormatHelper instance
+activate UIFormatHelper
+UIFormatHelper --> UILoader: Return UIFormatHelper instance
+deactivate UIFormatHelper
+alt UIFormatHelper created successfully
+    UILoader -> UIFormatHelper: Init UIFormatHelper\n(:/Resource/Properties)
+    activate UIFormatHelper
+    UIFormatHelper -> SharedData: Request to get Common Algorithm
+    activate SharedData
+    SharedData --> UIFormatHelper: Return Common Algorithm\n(Function Pointer)
+    deactivate SharedData
+    alt Property Folder :/Resource/Properties exists
+        UIFormatHelper -> UIFormatHelper: Collect CSS Files
+        loop For each Properties File
+            UIFormatHelper -> UIFormatHelper: Load Properties\n(:/Resource/Properties/XXX.css)
+            activate UIFormatHelper
+            UIFormatHelper -> UIFormatHelper: Load CSS Map\n(:/Resource/Properties/XXX.css)
+            |||
+            note over UIFormatHelper #Lime
+                After Load CSS Map fisnished:
+                    - Parse CSS File
+                    - Store {Item_Name:Format_Rule} pairs into ModBusUIFormatHelper::m_cssMap
+            end note
+            |||
+            loop For each Item_Name in CSS Map
+                |||
+                UIFormatHelper -> CommonAlgorithm: Parsed CSS Rule\n(Format_Rule)
+                activate CommonAlgorithm
+                CommonAlgorithm --> UIFormatHelper: Return Formatted CSS Rule
+                deactivate CommonAlgorithm
+                |||
+                UIFormatHelper -> UIFormatHelper: Set formatted CSS Rule\nTo ModBusUIFormatHelper::m_format
+                UIFormatHelper -> UIFormatHelper: Store {Item_Name:m_format}\ninto m_propertyMap
+                UIFormatHelper -> UIFormatHelper: Reset ModBusUIFormatHelper::m_format
+                |||
+            end
+            |||
+            note over UIFormatHelper #Lime
+
+                After Load Properties finished:
+                    - ModBusUIFormatHelper::m_propertyMap stores all {Item_Name:Formatted_CSS_Rule} pairs
+
+            end note
+            |||
+            deactivate UIFormatHelper
+            |||
+        end
+        |||
+        UIFormatHelper --> UILoader: Return UIFormatHelper init success
+        deactivate UIFormatHelper
+        UILoader --> Application: Return init success
+        Application -> QML: Register UIFormatHelper instance\nTo QML Context
+        deactivate UILoader
+        deactivate Application
+        |||
+    else #Pink Property Folder :/Resource/Properties does not exist
+        UIFormatHelper --> UILoader: Return init failed
+        UILoader --> Application: Return init failed
+        |||
+    end
+    |||
+else #Pink UIFormatHelper creation failed
+    UILoader --> Application: Return init failed
+    |||
+end
+@enduml
