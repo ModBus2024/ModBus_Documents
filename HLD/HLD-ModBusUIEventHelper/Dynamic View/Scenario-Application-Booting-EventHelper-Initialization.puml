@@ -1,0 +1,71 @@
+@startuml Scenario-Application-Booting-Event-Helper-Initialization
+title Scenario: Application Booting - Event Helper Initialization
+participant "QML" as MainUI
+participant "ModBusApplication" as Application
+box "ModBusAPI" #LightYellow
+    participant "ModBusUILoader" as Loader
+    participant "ModBusUIEventHelper" as EventHelper
+    participant "CommandHandler" as CommandHandler
+end box
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+== Application Booting ==
+|||
+Application -> Loader: Init UI Loader
+activate Application
+activate Loader
+Loader -> EventHelper: Create Event Helper
+activate EventHelper
+EventHelper --> Loader: Return Event Helper Instance
+deactivate EventHelper
+alt EventHelper created successfully
+    Loader -> EventHelper: Initialize Event Helper
+    activate EventHelper
+    loop For Each EventType
+        EventHelper -> CommandHandler: Created CommandHandler\n(For specific EventType)
+        activate CommandHandler
+        CommandHandler --> EventHelper: Return CommandHandler Instance
+        deactivate CommandHandler
+        alt CommandHandler created successfully
+            EventHelper -> EventHelper: Stored CommandHandler Instance\n(To internal storage by eventType)
+            |||
+        else #Pink CommandHandler created failure
+            EventHelper -> EventHelper: Marked CommandHandler creation failed
+            note over EventHelper #Red
+                Break CommandHandler creation loop
+            end note
+            |||
+        end
+    end
+    alt All CommandHandlers created successfully
+        EventHelper -> EventHelper: Set Debounce Timeouts\n(Default is 120ms)
+        EventHelper --> Loader: Return EventHelper init Success
+        |||
+    else #Pink Some CommandHandlers creation failure
+        EventHelper --> Loader: Return EventHelper init Failed\n(CommandHandler Creation Failed)
+        |||
+    end
+    deactivate EventHelper
+    |||
+    alt EventHelper init Success
+        Loader -> Loader: Store EventHelper Instance\n(To internal storage by HelperType)
+        Loader --> Application: Return Success Code\n(EventHelper Initialized Successfully)
+        |||
+    else #Pink EventHelper init Failed
+        Loader --> Application: Return Error Code\n(EventHelper Init Failed)
+        |||
+    end
+    |||
+else #Pink EventHelper created failure
+    Loader --> Application: Return Error Code\n(EventHelper Creation Failed)
+    |||
+end
+opt Success Code received
+    Application -> Loader: Get EventHelper Instance
+    Loader --> Application: Return EventHelper Instance
+    Application -> MainUI: Register EventHelper\n(To UI Layer for further usage)
+end
+deactivate Loader
+deactivate Application
+@enduml

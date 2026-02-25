@@ -1,0 +1,40 @@
+@startuml Scenario-Chain-UI-Action-Push-Event-Debounce
+title Scenario: Chain UI Action - Push Event with Debounce
+actor "User" as User #Red
+participant "QML" as MainUI
+participant "ModBusSharedData" as SharedData
+participant "ModBusUIEventHelper" as EventHelper #Yellow
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+|||
+== User Triggers UI Action ==
+|||
+User -> MainUI: Perform a chain of UI Action\n(e.g., Slider Move)
+activate MainUI
+MainUI -> EventHelper: Push Event Request\n(eventId, payload, isSupportDebounce=true)
+activate EventHelper #Yellow
+EventHelper -> EventHelper: Validate Event Request
+alt Event Request is Valid
+    EventHelper -> EventHelper: Check Event Debounce Status\n(By eventId)
+    alt Event is pending in Debounce List
+        EventHelper -> EventHelper: Update Event\nWith latest Payload
+        EventHelper -> EventHelper: Reset Event's Debounce Deadline\n(NowMs + DebounceTimeMs)
+        EventHelper --> MainUI: Return Success Code\n(E_SUCCESS_UPDATE_EVENT)
+        |||
+    else Event is NOT pending in Debounce List (New Event or Debounce Period Expired)
+        EventHelper -> EventHelper: Add Event to Debounce List
+        EventHelper --> MainUI: Return Success Code\n(E_SUCCESS_CREATE_EVENT)
+        |||
+    end
+    note over EventHelper
+        Debounce Mechanism:
+        - Prevents rapid duplicate events
+        - Updates payload if event occurs within debounce period
+        - Event will be pushed to Event System after debounce period
+    end note
+    |||
+else #Pink Event Request is Invalid
+    EventHelper --> MainUI: Return Error Code\n(E_FAILURE_EVENT_INVALID)
+    |||
+end
+@enduml

@@ -1,0 +1,48 @@
+@startuml Scenario-Process-Overdue-Event-Debouncing-Only
+title Scenario: Process Overdue Event Debouncing Only
+participant "ModBusSharedData" as SharedData
+box "ModBusAPI" #LightYellow
+    participant "ModBusUIEventHelper" as EventHelper #Yellow
+    participant "CommandHandler" as CommandHandler
+end box
+participant "ModBusEventHandler" as EventHandler
+participant "ModBusTimer" as Timer
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+loop ModBusTimer timed out every 16ms
+    Timer -> EventHelper: Process Due Event\n(CurrentTimeMs)
+    activate EventHelper #Yellow
+    EventHelper -> EventHelper: Pop Top Node\n(From Heap)
+    EventHelper -> EventHelper: Find Event Id in Debounce List\n(Entry)
+    alt Event Id found in Debounce List
+        EventHelper -> EventHelper: Check Node's Status
+        alt Node is activating (Node.scheduleToken == Entry.scheduleToken)
+            EventHelper -> EventHelper: Check Event's Due Status\n(CurrentTimeMs >= Entry.DeadlineMs)
+            alt Event is Due
+                EventHelper -> CommandHandler: Get specific CommandHandler\n(by Event Id)
+                alt CommandHandler found
+                    EventHelper -> CommandHandler: Request Push Event to Event System
+                    activate CommandHandler
+                    CommandHandler -> CommandHandler: Create Specific Event\n(EventId, Payload)
+                    CommandHandler -> EventHandler: Push Event to Event System
+                    deactivate CommandHandler
+                    EventHelper -> EventHelper: Remove Event from Debounce List
+                else CommandHandler NOT found
+                    EventHelper --> Timer: Return (CommandHandler not found, skip processing)
+                    |||
+                end
+            else #LightGray Event is NOT Due
+                EventHelper -> EventHelper: Reinsert Node into Heap\n(With Deadline = Entry.DeadlineMs)
+                |||
+            end
+        else #LightGray Node is Staled
+            EventHelper --> Timer: Return (Stale Node, skip processing)
+            |||
+        end
+    else #LightGray Event Id NOT found in Debounce List
+        EventHelper --> Timer: Return (EventId not found, skip processing)
+        |||
+    end
+end
+deactivate EventHelper
+@enduml
