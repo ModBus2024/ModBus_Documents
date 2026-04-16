@@ -1,0 +1,84 @@
+@startuml Connect_Success
+title Connection Creation Success Flow
+actor "User" as User
+participant "<<UI Layer>>\nQML" as UI #LightSkyBlue
+participant "<<Framework Layer>>\nSharedData" as SharedData #LightCoral
+participant "<<API/Framework Layer>>\nEventHelper/EventSystem" as EventSystem #LightCoral
+participant "<<Service Layer>>\nConnectService" as ConnectService #Wheat
+participant "<<Gateway Layer>>\nMConnectTranslator" as Translator #Yellow
+participant "<<Model Layer>>\nDeviceRunTimeManager" as DeviceRunTimeManager
+participant "<<Service Layer>>\nSceneService" as SceneService #Wheat
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+==User Initiates Connection Creation==
+User -> UI: Click "Connect" Button
+activate UI
+UI -> EventSystem: Post connection creation event
+activate EventSystem
+EventSystem -> EventSystem: Check and enqueue events
+== Framework Event System Processes Connection Creation Event ==
+EventSystem ->> ConnectService: Process Create Connection Event
+activate ConnectService
+ConnectService ->> SharedData: Get Connection Parameters\n(e.g., IP, Port, etc.)
+activate SharedData
+SharedData -->> ConnectService: Return Connection Parameters
+deactivate SharedData
+ConnectService ->> ConnectService: Create ConnectionRequest\n(with parameters)
+ConnectService ->> Translator: Request create connection\n(with ConnectionRequest)
+activate Translator
+Translator ->> Translator: Translate ConnectionRequest\nto ConnectCommand\n(CoMod format)
+Translator ->> DeviceRunTimeManager: Send ConnectCommand\n(requesting connection creation)
+note over ConnectService #Lime
+    Start timeout timer to wait for connection creation result
+    Timer starts after request accepted for runtime execution
+    (Timeout duration is defined by system requirement - Default is 30 seconds)
+end note
+deactivate Translator
+activate DeviceRunTimeManager
+DeviceRunTimeManager ->> DeviceRunTimeManager: Perform connection creation logic
+note over DeviceRunTimeManager #Lime
+    DeviceRunTimeManager handles the connection creation logic
+    (This logic is belong to Qt Framework)
+end note
+|||
+DeviceRunTimeManager ->> Translator: Notify connection state changed\n(QModBusDevice::Connecting)\ncallback
+activate Translator
+Translator ->> Translator: Translate connection details\nto Connection State Information\n(Service format)
+Translator ->> ConnectService: Notify connecion state changed\n(Detailed Connection State Information)
+deactivate Translator
+ConnectService ->> EventSystem: Notify ConnectionStateChanged Event(\nConnectionState = Connecting)
+== Notify User of Connection is being established ==
+note across #Yellow
+    << THIS FLOW IS JUST DRAFT VERSION AND WILL BE  REFINED LATER BASED ON ACTUAL IMPLEMENTATION AND SYSTEM DESIGN >>
+end note
+EventSystem ->> SceneService: Dispatch ConnectionStateChanged Event(\nConnectionState = Connecting)
+activate SceneService
+SceneService ->> EventSystem: Request update UI Scene\n(to reflect new connection status)
+deactivate SceneService
+EventSystem ->> UI: Notify connection state changed to Connecting\n(to update UI accordingly)
+== Connection Creation Success ==
+DeviceRunTimeManager ->> Translator: Notify connection state changed\n(QModBusDevice::Connected)\ncallback
+deactivate DeviceRunTimeManager
+activate Translator
+Translator ->> Translator: Translate connection details\nto Connection State Information\n(Service format)
+Translator ->> ConnectService: Notify connecion state changed\n(Detailed Connection State Information)
+deactivate Translator
+note over ConnectService #Lime
+    Stop timeout timer
+    Successfull path counted as Timeout Timer not expired, so no timeout handling needed
+end note
+|||
+ConnectService ->> EventSystem: Notify ConnectionStateChanged Event(\nConnectionState = Connected)
+deactivate ConnectService
+== Notify User of Connection Creation Success ==
+note across #Yellow
+    << THIS FLOW IS JUST DRAFT VERSION AND WILL BE  REFINED LATER BASED ON ACTUAL IMPLEMENTATION AND SYSTEM DESIGN >>
+end note
+EventSystem ->> SceneService: Dispatch ConnectSuccess Event
+activate SceneService
+SceneService ->> EventSystem: Request update UI Scene\n(to reflect new connection status)
+deactivate SceneService
+EventSystem ->> UI: Notify connection creation success\n(to update UI accordingly)
+deactivate EventSystem
+@enduml

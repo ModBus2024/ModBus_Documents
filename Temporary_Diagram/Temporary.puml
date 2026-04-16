@@ -1,0 +1,45 @@
+@startuml Temporary
+title Quick Acknowledgment Sequence Diagrabox "Backend Layer" #LightYellow
+participant "ConnectService" as ConnectService
+participant "<<Model Layer>>\nCoMod Interface" as CoMod
+participant "<<Model Layer>>\nEvent System" as EventSystem
+participant "<<Model Layer>>\nModBusDeviceDB" as Device
+participant "OS" as OS
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+ConnectService -> CoMod: Request create connection
+activate ConnectService
+activate CoMod
+CoMod -> EventSystem: Foward connection creation event
+activate EventSystem
+EventSystem -> EventSystem: Check and enqueue events
+EventSystem --> CoMod: Return event processing result
+CoMod --> ConnectService: Return event post result
+... After ▲t ...
+EventSystem ->> Device: Process Create Connection Event
+activate Device
+Device ->> Device: Check connection parameters
+alt Parameters Valid
+    |||
+    Device ->> ConnectService: Send ACK (accepted)
+    Device ->> OS: Perform create connection 
+    note across #Lime
+        - Connection are being established asynchronously
+        - Connect Button should be disabled (Not Loading...) immediately after user clicks it to prevent multiple connection attempts while the first one is still being processed
+        - UI Show small popup at the bottom of the screen to inform user about the connection status (e.g., "Connection request accepted!")
+    end note
+    |||
+else Parameters Invalid
+    |||
+    Device ->> ConnectService: Send ACK (rejected)
+    note across #Lime
+        - Connection request is rejected due to invalid parameters
+        - Connect Button can be re-enabled immediately after receiving ACK (rejected) to allow user to correct parameters and retry connection
+        - UI Show small popup at the bottom of the screen to inform user about the failure and possible reason (e.g., "Connection failed: Invalid parameters. Please check your settings and try again.")
+    end note
+    |||
+end
+
+@enduml

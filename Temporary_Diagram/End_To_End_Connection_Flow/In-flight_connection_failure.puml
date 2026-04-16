@@ -1,0 +1,76 @@
+@startuml In-flight Connection Failure
+title Connection Attempt Started But Ends With Failure - Device failure
+actor "User" as User
+participant "<<UI Layer>>\nQML" as UI #LightSkyBlue
+participant "<<API Layer>>\nEventHelper" as EventHelper #Lime
+participant "<<Framework Layer>>\nSharedData" as SharedData #LightCoral
+participant "<<Framework Layer>>\nEventSystem" as EventSystem #LightCoral
+participant "<<Service Layer>>\nSceneService" as SceneService #Wheat
+participant "<<Service Layer>>\nDiagnosticService" as DiagService #Wheat
+participant "<<Service Layer>>\nConnectService" as ConnectService #Wheat
+participant "<<Gateway Layer>>\nMConnectNavigator" as Translator #Yellow
+skinparam SequenceMessageAlignment center
+skinparam ArrowColor #Blue
+skinparam ArrowFontColor #Blue
+autonumber 1.0
+==User Initiates Connection Creation==
+User -> UI: Click "Connect" Button
+activate UI
+UI -> EventSystem: Post connection creation event
+activate EventSystem
+EventSystem -> EventSystem: Check and enqueue events
+== Framework Event System Processes Connection Creation Event ==
+EventSystem ->> ConnectService: Process Create Connection Event
+activate ConnectService
+ConnectService ->> SharedData: Get Connection Parameters\n(e.g., IP, Port, etc.)
+activate SharedData
+SharedData -->> ConnectService: Return Connection Parameters
+deactivate SharedData
+ConnectService ->> ConnectService: Create ConnectionRequest\n(with parameters)
+ConnectService ->> Translator: Request create connection\n(with ConnectionRequest)
+activate Translator
+Translator ->> Translator: Translate ConnectionRequest\nto ConnectCommand\n(CoMod format)
+Translator ->> DeviceRunTimeManager: Send ConnectCommand\n(requesting connection creation)
+note over ConnectService #Lime
+    Start timeout timer to wait for connection creation result
+    Timer starts after request accepted for runtime execution
+    (Timeout duration is defined by system requirement - Default is 30 seconds)
+end note
+deactivate Translator
+activate DeviceRunTimeManager
+DeviceRunTimeManager ->> DeviceRunTimeManager: Perform connection creation logic
+note over DeviceRunTimeManager #Lime
+    DeviceRunTimeManager handles the connection creation logic
+    (This logic is belong to Qt Framework)
+end note
+|||
+== An Error Occurred during establishing connection - ModBusDevice Response ==
+note across #Pink
+    Device responds with failure (e.g., due to network issue, device offline, etc.)
+    Connection attempt ends with failure
+end note
+DeviceRunTimeManager ->> Translator: Notify error occurred\n(QModBusDevice::Error)\ncallback
+deactivate DeviceRunTimeManager
+activate Translator
+Translator ->> Translator: Translate QModBusDevice's errors\nto Connection Error Code\n(Service format)
+Translator ->> ConnectService: Notify error occurred\n(Connection Error Code)
+deactivate Translator
+note over ConnectService #Pink
+    Stop timeout timer
+    Since connection attempt has already ended with failure, so no need to handle timeout anymore
+end note
+|||
+ConnectService ->> EventSystem: Notify Connection Creation Failure Event\n(With error code, connectSessionId, etc.)
+deactivate ConnectService
+== BroadCast Connection Creation Failure ==
+note across #Yellow
+    << THIS FLOW IS JUST DRAFT VERSION AND WILL BE  REFINED LATER BASED ON ACTUAL IMPLEMENTATION AND SYSTEM DESIGN >>
+end note
+EventSystem ->> SceneService: Dispatch Connection Creation Failure Event\n(to update UI and internal state accordingly)
+activate SceneService
+SceneService ->> EventSystem: Request update UI State\n(e.g., show error message, reset button state, etc.)
+deactivate SceneService
+EventSystem ->> UI: Update UI State\n(e.g., show error message, reset button state, etc.)
+deactivate EventSystem
+
+@enduml

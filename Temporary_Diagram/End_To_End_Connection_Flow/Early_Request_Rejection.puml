@@ -1,0 +1,101 @@
+@startuml Early_Request_Rejection
+title Connection Creation Early Rejection Before Runtime Execution Flow
+actor "User" as User
+participant "<<UI Layer>>\nQML" as UI #LightSkyBlue
+participant "<<API Layer>>\nEventHelper" as EventHelper #Lime
+participant "<<Framework Layer>>\nEventSystem" as EventSystem #LightCoral
+participant "<<Service Layer>>\nConnectService" as ConnectService #Wheat
+participant "<<Gateway Layer>>\nMConnectTranslator" as Translator #Yellow
+participant "<<Framework Layer>>\nSharedData" as SharedData #LightCoral
+participant "<<Service Layer>>\nSceneService" as SceneService #Wheat
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+==User Initiates Connection Creation==
+User -> UI: Click "Connect" Button
+activate UI
+UI -> UI: Validate user input parameters\n(e.g., IP, Port, etc.)
+alt Valid Input Parameters
+    UI -> EventHelper: Trigger connection creation event
+    activate EventHelper
+    EventHelper -> EventSystem: Post connection creation event
+    activate EventSystem
+    EventSystem -> EventSystem: Check and enqueue events
+    EventSystem --> EventHelper: Return event processing result
+    EventHelper --> UI: Return event post result
+    deactivate EventSystem
+    deactivate EventHelper
+    |||
+else #Pink Invalid Input Parameters
+    UI --> User: Show error message -- Highlight invalid field\n(e.g., "Invalid IP format", "Port is out of range", etc.)
+    |||
+end
+deactivate UI
+== Framework Event System Processes Connection Creation Event ==
+EventSystem ->> ConnectService: Process Create Connection Event
+activate EventSystem
+activate ConnectService
+ConnectService ->> SharedData: Get Connection Parameters\n(e.g., IP, Port, etc.)
+activate SharedData
+SharedData -->> ConnectService: Return Connection Parameters
+deactivate SharedData
+|||
+ConnectService ->> ConnectService: Create ConnectionRequest\n(with parameters)
+alt ConnectionRequest is Valid
+    ConnectService ->> ConnectService: Validate ConnectionRequest
+    note over ConnectService #Lime
+        ConnectionRequest is valid and passed all validation checks\n(e.g., required parameters are present, parameter values are within acceptable range, etc.)
+    end note
+    alt Connect Session is allowed to create
+        ConnectService ->> Translator: Request create connection\n(with ConnectionRequest)
+        activate Translator
+        Translator ->> Translator: Translate ConnectionRequest\nto ConnectCommand\n(CoMod format)
+        alt #Lime Translation is Successful
+            |||
+            note over ConnectService
+                This is successful path where connection creation request is valid and accepted by system logic.
+                Please refer to "Connect_Success" Diagram for the subsequent flow after this step.
+                For now, we will end the flow here since the focus of this diagram is on early rejection before runtime execution.
+            end note
+            |||
+        else #Pink Translation Failed (e.g., missing required fields in ConnectionRequest, unsupported parameter values, etc.)
+            |||
+            note over Translator #Red
+                Translation of ConnectionRequest to ConnectCommand failed\n(e.g., missing required fields in ConnectionRequest, unsupported parameter values, etc.)
+            end note
+            Translator -->> ConnectService: Return translation failure\n(with error details)
+            ConnectService ->> EventSystem: Notify connection creation failure event\n(with error details)
+            |||
+        end
+        deactivate Translator
+        |||
+    else #Pink Connection Session Creation is Rejected by System Logic (e.g., connection already exists, system resource limit reached, etc.)
+        |||
+        note over ConnectService #Red
+            Connection session creation is rejected by system logic\n(e.g., connection already exists, system resource limit reached, etc.)
+            ConnectService will handle exception based on policy (e.g., log the error, return specific error code/message, etc.)
+        end note
+        ConnectService ->> EventSystem: Notify connection creation failure event\n(with error details)
+        |||
+    end
+    |||
+else #Pink ConnectionRequest is Invalid (e.g., missing required parameters, invalid parameter values, etc.)
+    |||
+    ConnectService ->> EventSystem: Notify connection creation failure event\n(with error details)
+    |||
+end
+deactivate ConnectService
+
+== Notify User of Connection Creation Failure ==
+note across #Yellow
+    << THIS FLOW IS JUST DRAFT VERSION AND WILL BE  REFINED LATER BASED ON ACTUAL IMPLEMENTATION AND SYSTEM DESIGN >>
+end note
+EventSystem ->> SceneService: Dispatch connection creation failure event\n(with error details)
+activate SceneService
+SceneService ->> EventHelper: Notify connection creation failure\n(with error details)
+deactivate SceneService
+activate EventHelper
+EventHelper ->> UI: Show connection creation failure message\n(with error details)
+deactivate EventHelper
+deactivate EventSystem
+
+@enduml
