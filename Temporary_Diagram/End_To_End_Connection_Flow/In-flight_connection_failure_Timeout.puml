@@ -49,6 +49,7 @@ note across #Pink
     Connection attempt ends with failure due to timeout (ModBusDevice does not respond within timeout duration)
 end note
 |||
+ConnectService -> ConnectService: Stop timeout timer\nFor this connectSessionId
 ConnectService -> Translator: Request to cancel issued connection creation\n(connectSessionId, reason: timeout)
 activate Translator
 Translator -> DeviceRunTimeManager: Send cancel request to runtime\n(connectSessionId, reason: timeout)
@@ -61,7 +62,17 @@ DeviceRunTimeManager ->> Translator: Notify cancellation result\n(success/failur
 deactivate DeviceRunTimeManager
 Translator ->> ConnectService: Notify cancellation result\n(success/failure)
 deactivate Translator
-ConnectService ->> EventSystem: Notify Connection Creation Failure Event\n(With error code, connectSessionId, etc.)
+|||
+alt Cancellation Successfull
+    |||
+    ConnectService ->> EventSystem: Notify Connection Creation Failure Event\n(With error code (timeout), connectSessionId, etc.)
+    |||
+else #Pink Cancellation Failed (e.g., cancellation request is rejected by runtime due to already completed connection attempt, etc.)
+    |||
+    ConnectService ->> ConnectService: Handle cancellation failure\n(e.g., Perform Retry mechanism, log the failure, update internal state, etc.)
+    ConnectService ->> EventSystem: Notify Connection Creation Failure Event\n(With error code (timeout), connectSessionId, etc.)
+    |||
+end
 deactivate ConnectService
 == BroadCast Connection Creation Failure ==
 note across #Yellow
