@@ -43,13 +43,17 @@ note over DeviceRunTimeManager #Lime
     (This logic is belong to Qt Framework)
 end note
 |||
-== ModBusDevice not responding (Timeout) ==
-note across #Pink
+== ModBusDevice not responding\n   WAITING TIMER EXPIRED!!! ==
+note across #Red
     Timer expires without receiving any response from ModBusDevice
     Connection attempt ends with failure due to timeout (ModBusDevice does not respond within timeout duration)
 end note
-|||
-ConnectService -> ConnectService: Stop timeout timer\nFor this connectSessionId
+ConnectService -> ConnectService: Mark timeout timer as expired/Clear timeout tracking\nFor this connectSessionId
+note over ConnectService #Yellow
+    
+    Any late runtime result received after timeout finalization must be ignored for the expired connection attempt.
+
+end note
 ConnectService -> Translator: Request to cancel issued connection creation\n(connectSessionId, reason: timeout)
 activate Translator
 Translator -> DeviceRunTimeManager: Send cancel request to runtime\n(connectSessionId, reason: timeout)

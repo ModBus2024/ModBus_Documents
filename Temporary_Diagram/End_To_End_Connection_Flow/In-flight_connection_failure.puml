@@ -6,7 +6,6 @@ participant "<<API Layer>>\nEventHelper" as EventHelper #Lime
 participant "<<Framework Layer>>\nSharedData" as SharedData #LightCoral
 participant "<<Framework Layer>>\nEventSystem" as EventSystem #LightCoral
 participant "<<Service Layer>>\nSceneService" as SceneService #Wheat
-participant "<<Service Layer>>\nDiagnosticService" as DiagService #Wheat
 participant "<<Service Layer>>\nConnectService" as ConnectService #Wheat
 participant "<<Gateway Layer>>\nMConnectNavigator" as Translator #Yellow
 skinparam SequenceMessageAlignment center

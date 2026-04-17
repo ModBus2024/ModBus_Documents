@@ -1,0 +1,57 @@
+@startuml Duplicate_Connect_Request
+title Connection Request while Same Connection Attempt is In-Progress Flow
+actor "User" as User
+participant "<<UI Layer>>\nQML" as UI #LightSkyBlue
+participant "<<API Layer>>\nEventHelper" as EventHelper #Lime
+participant "<<Framework Layer>>\nSharedData" as SharedData #LightCoral
+participant "<<Framework Layer>>\nEventSystem" as EventSystem #LightCoral
+participant "<<Service Layer>>\nSceneService" as SceneService #Wheat
+participant "<<Service Layer>>\nConnectService" as ConnectService #Wheat
+skinparam SequenceMessageAlignment center
+skinparam ArrowColor #Blue
+skinparam ArrowFontColor #Blue
+autonumber 1.0
+==User Input Device Info and Click Button To Create new Connection==
+User -> UI: Click "Connect" Button
+activate UI
+UI -> EventSystem: Post connection creation event
+activate EventSystem
+EventSystem -> EventSystem: Check and enqueue events
+== Framework Event System Processes Connection Creation Event ==
+EventSystem ->> ConnectService: Process Create Connection Event
+activate ConnectService
+ConnectService ->> SharedData: Get Connection Parameters\n(e.g., IP, Port, etc.)
+activate SharedData
+SharedData -->> ConnectService: Return Connection Parameters
+deactivate SharedData
+ConnectService ->> ConnectService: Validate Connection information 
+alt New connection created
+    |||
+    note over ConnectService #Lime
+        Continue to create connection.
+        Skip for now since this flow is focus on duplicate connection request
+    end note
+    |||
+else Duplicate connection request received while same connection attempt is still in-progress
+    |||
+    note over ConnectService #Pink
+        Since the system is still processing connection attempt with same device.
+        --> So consider this new connection request as duplicate request for the same connection attempt.
+        System should reject this duplicate request.
+    end note
+    |||
+    ConnectService ->> EventSystem: Notify Duplicate Connection Attempt Event\n(With error code, connectSessionId, etc.)
+    |||
+end
+|||
+== BroadCast Duplicate Connection Attempt ==
+note across #Yellow
+    << THIS FLOW IS JUST DRAFT VERSION AND WILL BE  REFINED LATER BASED ON ACTUAL IMPLEMENTATION AND SYSTEM DESIGN >>
+end note
+EventSystem ->> SceneService: Dispatch Duplicate Connection Attempt Event\n(to update UI and internal state accordingly)
+activate SceneService
+SceneService ->> EventSystem: Request update UI State\n(e.g., show notification)
+deactivate SceneService
+EventSystem ->> UI: Update UI State\n(e.g., show notification)
+deactivate EventSystem
+@enduml
