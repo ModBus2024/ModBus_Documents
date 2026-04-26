@@ -5,8 +5,8 @@ participant "QML" as MainUI
 participant "<<ModBus API>>\nModBusUIEventHelper" as EventHelper #Yellow
 participant "<<ModBus API>>\nPolicyResolver" as Resolver
 participant "<<ModBus API>>\n<<Coalescer Engine>>\nKeyManager" as KeyManager #LightCyan
-participant "<<ModBus API>>\n<<Coalescer Engine>>\nSlotManagerManager" as SlotManager #LightCyan
-participant "<<ModBus API>>\n<<Coalescer Engine>>\nPolicyScheduler" as Scheduler #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nPendingSlotManager" as SlotManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nCoalescerScheduler" as Scheduler #LightCyan
 
 skinparam SequenceMessageAlignment center
 autonumber 1.0
@@ -27,17 +27,39 @@ Resolver -> Resolver: Resolve through Policies Map\n(From Defaults_, Categories_
 Resolver --> EventHelper: Return EffectivePolicy
 |||
 alt EffectivePolicy is valid
-    EventHelper -> KeyManager: Compute Key Stream\n(methodId, payload, keyRule)
+    EventHelper -> KeyManager: Compute StreamKey\n(methodId, payload, keyRule)
     activate KeyManager
         KeyManager -> KeyManager: Perform hashing method information\n(Based on methodId, keyRule)
         KeyManager --> EventHelper: Return streamKey
     deactivate KeyManager
-    EventHelper -> SlotManager: Find/Create specified slot\n(Based on resolved streamKey)
+    opt #Pink StreamKey generation failed
+        |||
+        note over MainUI, EventHelper #Red
+            Ex: keyRule = payload.deviceId
+                payload did not contained deviceId
+        end note
+        EventHelper --> MainUI: Error Code E_INVALID_PAYLOAD / E_MISSING_KEY_FIELD
+        |||
+    end
+    EventHelper -> SlotManager: Find or prepare slot by StreamKey
     activate SlotManager
     SlotManager --> EventHelper: Return Slot Reference
-    SlotManager -> SlotManager: Check capacity and onFull policy
-    note over SlotManager #LimeGreen
-        Capacity Policy was be defined right after slot creation
+    EventHelper -> SlotManager: Validate Reference Slot with Effective Policy
+    |||
+    opt #Pink Existing slot policy is incompatible with current EffectivePolicy
+        |||
+        note over EventHelper #Red
+            For Ex:
+            - Current EffectivePolicy has Sematic is QUEUE
+            - Returned Reference Slot has Sematic is MERGE
+                --> Mismatching Sematic (Can cause unexpected behavior for CoalescerEngine)
+        end note
+        EventHelper --> MainUI: Return Error code E_MISMATCH_POLICY
+        |||
+    end
+    EventHelper -> SlotManager: Check capacity and onFull policy\n(For returned Slot)
+    note over SlotManager
+        Capacity policy is evaluated before committing the current event into the slot.
         OnFull policy is determined by the type of slot (e.g., Queue, Latest, Reject)
         Admission Decision:
         - If Slot is available for current event (Based on capacity and onFull policy): Accept
@@ -46,26 +68,57 @@ alt EffectivePolicy is valid
     SlotManager --> EventHelper: Return admission decision
     |||
     alt Admission check accepted (Slot is available for current event)
-        EventHelper -> KeyManager: Generate Token for the new event
-        activate KeyManager
-        KeyManager -> KeyManager: Generate token based on streamKey and slot's seq
-        KeyManager --> EventHelper: Return token
-        deactivate KeyManager
-        EventHelper -> SlotManager: Allocate Stream seq (Increment Slot's seq)\nAnd update slot according to QUEUE semantic
-        EventHelper -> SlotManager: Compute dueAtMs for scheduled dispatch
-        deactivate SlotManager
-        EventHelper -> Scheduler: Enqueue dueItem into scheduler\n(StreamKey, seqSnapShot, dueAtMS)
-        EventHelper --> MainUI: Return Success Schema\n(E_OK - Event equeue successfully)
+        EventHelper -> SlotManager: Update current Slot (EffectivePolicy)
+        SlotManager -> SlotManager: Apply current EffectivePolicy\n(Based on Sematic, Rate, Correctness)
+        note over SlotManager
+            With DiscreteAction, Sematic shall be QUEUE
+            New event will be enqueued into Slot
+        end note
+        opt #Pink Apply Slot Strategy Failed
+            |||
+            note over EventHelper, SlotManager #Red
+                Apply Policy Failed covers internal SlotManager failure while applying semantic/correctness update.
+            end note
+            SlotManager --> EventHelper: Return Error Code E_FAILED_APPLY_SLOT_STRATEGY
+            EventHelper --> MainUI: Return Error Code E_FAILED_APPLY_SLOT_STRATEGY
+            |||
+        end
+        alt Slot is empty before accepting current event
+            SlotManager -> KeyManager: Request new GenerationToken for StreamKey
+            activate KeyManager
+                KeyManager -> KeyManager: Generate new GenerationToken for specified StreamKey
+                note over KeyManager, SlotManager
+                    GenerationToken for each StreamKey is unique and be increased monotonically
+                    GenerationToken lifecycle is owned by SlotManager.
+                    KeyManager only provides token value generation.
+                end note
+                KeyManager --> SlotManager: Return GenerationToken
+            deactivate KeyManager
+            SlotManager -> SlotManager: Compute dueAtMs for new event
+            SlotManager --> EventHelper: Return {Error Code=E_OK_SCHEDULED, GenerationTokenSnapShot, DueAtMs}
+            |||
+            EventHelper -> Scheduler: Schedule new head dueItem (GenerationTokenSnapShot, DueAtMs)
+            EventHelper --> MainUI: Return Error Code E_OK_SCHEDULED
+            |||
+        else Slot already has scheduled head event
+            note over EventHelper, SlotManager #Yellow
+                Do not Schedule new DueItem now
+                New DueItem will be scheduled right after head event dispatched to Backend
+            end note
+            SlotManager --> EventHelper: Return Error Code E_OK_ACCEPTED_PENDING, no new dueItem scheduled
+            EventHelper --> MainUI: Return Error Code E_OK_ACCEPTED_PENDING
+            |||
+        end
         |||
     else #Pink Admission check rejected (Slot is not available for current event)
-        EventHelper -> EventHelper: Generate failure schema\n(Include Error Code + Detailed Reason (For Debugging))
-        EventHelper --> MainUI: Return Failure Schema
+        |||
+        EventHelper --> MainUI: Return Error Code E_REJECTED_BY_CAPACITY_POLICY
         |||
     end
     |||
 else #Pink EffectivePolicy is Invalid (Resolve Policy Failed)
-    EventHelper -> EventHelper: Generate failure schema\n(Include Error Code + Detailed Reason (For Debugging))
-    EventHelper --> MainUI: Return Failure Schema
+    |||
+    EventHelper --> MainUI: Return Error Code E_INVALID_POLICY
     |||
 end
 deactivate EventHelper
