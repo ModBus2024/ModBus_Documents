@@ -1,16 +1,17 @@
 @startuml Scenario-Application-Booting-Event-Helper-Initialization
-title Scenario: Application Booting - Event Helper Initialization
+title Scenario: Application Booting – EventHelper Construction and Runtime Initialization
 participant "QML" as MainUI
 participant "ModBusApplication" as Application
 box "ModBusAPI" #LightYellow
     participant "ModBusUILoader" as Loader
     participant "ModBusUIEventHelper" as EventHelper
-    participant "CommandHandler" as CommandHandler
 end box
+participant "ModBusResource" as Resource
+participant "ModBusTimerMonitor" as TimerMonitor
 skinparam SequenceMessageAlignment center
 autonumber 1.0
 |||
-== Application Booting ==
+== Application Booting - EventHelper Initialization Phase ==
 |||
 Application -> Loader: Init UI Loader
 activate Application
@@ -22,38 +23,35 @@ deactivate EventHelper
 alt EventHelper created successfully
     Loader -> EventHelper: Initialize Event Helper
     activate EventHelper
-    loop For Each EventType
-        EventHelper -> CommandHandler: Created CommandHandler\n(For specific EventType)
-        activate CommandHandler
-        CommandHandler --> EventHelper: Return CommandHandler Instance
-        deactivate CommandHandler
-        alt CommandHandler created successfully
-            EventHelper -> EventHelper: Stored CommandHandler Instance\n(To internal storage by eventType)
-            |||
-        else #Pink CommandHandler created failure
-            EventHelper -> EventHelper: Marked CommandHandler creation failed
-            note over EventHelper #Red
-                Break CommandHandler creation loop
-            end note
-            |||
-        end
-    end
-    alt All CommandHandlers created successfully
-        EventHelper -> EventHelper: Set Debounce Timeouts\n(Default is 120ms)
-        EventHelper --> Loader: Return EventHelper init Success
-        |||
-    else #Pink Some CommandHandlers creation failure
-        EventHelper --> Loader: Return EventHelper init Failed\n(CommandHandler Creation Failed)
-        |||
-    end
-    deactivate EventHelper
+    EventHelper -> Resource: Get Policy Configurations path\n(e.g., event_policy_config.json)
+    activate Resource
+    Resource --> EventHelper: Return Policy Configurations path
+    deactivate Resource
     |||
-    alt EventHelper init Success
-        Loader -> Loader: Store EventHelper Instance\n(To internal storage by HelperType)
+    EventHelper -> EventHelper: Load + Parse Policy Configuration filejk
+    EventHelper -> EventHelper: Validate Policy Configuration
+    alt Validation Success
+        EventHelper -> EventHelper: Build PolicyRegistry / PolicyEngine state
+        |||
+        note over EventHelper #Lime
+            There are 4 types of configurations needed for event handling:
+                1. Default Policy: baseline behavior per event type
+                2. Category Policy: shared semantic policy template for event groups
+                3. Classification Rules: naming/pattern-based rules used to map ecMethodId to category
+                4. Per-Event Override Policy: special-case patch for specific events
+        end note
+        |||
+        EventHelper -> TimerMonitor: Create timer for PolicyEngine scheduling loop
+        activate TimerMonitor
+        TimerMonitor --> EventHelper: Return timer instance
+        deactivate TimerMonitor
+        EventHelper --> Loader: Return Success Code\n(EventHelper Initialized Successfully)
         Loader --> Application: Return Success Code\n(EventHelper Initialized Successfully)
         |||
-    else #Pink EventHelper init Failed
-        Loader --> Application: Return Error Code\n(EventHelper Init Failed)
+    else #Pink If validation fails
+        EventHelper --> Loader: Return Error Code\n(Policy Configuration Invalid)
+        deactivate EventHelper
+        Loader --> Application: Return Error Code\n(EventHelper Initialization Failed)
         |||
     end
     |||
@@ -61,11 +59,14 @@ else #Pink EventHelper created failure
     Loader --> Application: Return Error Code\n(EventHelper Creation Failed)
     |||
 end
+deactivate Loader
+== Register EventHelper to Qt Meta-Object System ==
 opt Success Code received
     Application -> Loader: Get EventHelper Instance
+    activate Loader
     Loader --> Application: Return EventHelper Instance
+    deactivate Loader
     Application -> MainUI: Register EventHelper\n(To UI Layer for further usage)
 end
-deactivate Loader
 deactivate Application
 @enduml
