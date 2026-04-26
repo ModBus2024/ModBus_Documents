@@ -1,0 +1,73 @@
+@startuml Scenario-Discrete-Action-Resolve-Policy-and-Scheduler-Event
+title Scenario: Discrete Action - Resolve Policy and Schedule Event
+actor "User" as User #Red
+participant "QML" as MainUI
+participant "<<ModBus API>>\nModBusUIEventHelper" as EventHelper #Yellow
+participant "<<ModBus API>>\nPolicyResolver" as Resolver
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nKeyManager" as KeyManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nSlotManagerManager" as SlotManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nPolicyScheduler" as Scheduler #LightCyan
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+skinparam ArrowFontColor #Blue
+skinparam ArrowColor #Blue
+
+|||
+== User Triggers an UI Action ==
+|||
+
+User -> MainUI: Perform UI Action\n(e.g., Button Click)
+activate MainUI
+MainUI -> EventHelper: invokeEvent\n(methodId, payload)
+activate EventHelper #Yellow
+EventHelper -> Resolver: Resolve Policy\n(methodId)
+activate Resolver
+Resolver -> Resolver: Resolve through Policies Map\n(From Defaults_, Categories_, Rules_, Overrides_)
+Resolver --> EventHelper: Return EffectivePolicy
+|||
+alt EffectivePolicy is valid
+    EventHelper -> KeyManager: Compute Key Stream\n(methodId, payload, keyRule)
+    activate KeyManager
+        KeyManager -> KeyManager: Perform hashing method information\n(Based on methodId, keyRule)
+        KeyManager --> EventHelper: Return streamKey
+    deactivate KeyManager
+    EventHelper -> SlotManager: Find/Create specified slot\n(Based on resolved streamKey)
+    activate SlotManager
+    SlotManager --> EventHelper: Return Slot Reference
+    SlotManager -> SlotManager: Check capacity and onFull policy
+    note over SlotManager #LimeGreen
+        Capacity Policy was be defined right after slot creation
+        OnFull policy is determined by the type of slot (e.g., Queue, Latest, Reject)
+        Admission Decision:
+        - If Slot is available for current event (Based on capacity and onFull policy): Accept
+        - If Slot is not available for current event (Based on capacity and onFull policy): Reject
+    end note
+    SlotManager --> EventHelper: Return admission decision
+    |||
+    alt Admission check accepted (Slot is available for current event)
+        EventHelper -> KeyManager: Generate Token for the new event
+        activate KeyManager
+        KeyManager -> KeyManager: Generate token based on streamKey and slot's seq
+        KeyManager --> EventHelper: Return token
+        deactivate KeyManager
+        EventHelper -> SlotManager: Allocate Stream seq (Increment Slot's seq)\nAnd update slot according to QUEUE semantic
+        EventHelper -> SlotManager: Compute dueAtMs for scheduled dispatch
+        deactivate SlotManager
+        EventHelper -> Scheduler: Enqueue dueItem into scheduler\n(StreamKey, seqSnapShot, dueAtMS)
+        EventHelper --> MainUI: Return Success Schema\n(E_OK - Event equeue successfully)
+        |||
+    else #Pink Admission check rejected (Slot is not available for current event)
+        EventHelper -> EventHelper: Generate failure schema\n(Include Error Code + Detailed Reason (For Debugging))
+        EventHelper --> MainUI: Return Failure Schema
+        |||
+    end
+    |||
+else #Pink EffectivePolicy is Invalid (Resolve Policy Failed)
+    EventHelper -> EventHelper: Generate failure schema\n(Include Error Code + Detailed Reason (For Debugging))
+    EventHelper --> MainUI: Return Failure Schema
+    |||
+end
+deactivate EventHelper
+deactivate MainUI
+@enduml
