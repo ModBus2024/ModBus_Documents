@@ -1,0 +1,98 @@
+@startuml Canel_Connect_Request
+title User Cancels Connection Attempt Flow
+actor "User" as User
+participant "<<UI Layer>>\nQML" as UI #LightSkyBlue
+participant "<<API Layer>>\nEventHelper" as EventHelper #Lime
+participant "<<Framework Layer>>\nSharedData" as SharedData #LightCoral
+participant "<<Framework Layer>>\nEventSystem" as EventSystem #LightCoral
+participant "<<Service Layer>>\nSceneService" as SceneService #Wheat
+participant "<<Service Layer>>\nConnectService" as ConnectService #Wheat
+participant "<<Gateway Layer>>\nMConnectNavigator" as Translator #Yellow
+participant "<<Model Layer>>\nDeviceRunTimeManager" as DeviceRunTimeManager
+skinparam SequenceMessageAlignment center
+skinparam ArrowColor #Blue
+skinparam ArrowFontColor #Blue
+autonumber 1.0
+==User Click Connect Button While In Connecting State==
+User -> UI: Click primary connection control button in Connecting state
+activate UI
+UI -> EventSystem: Post cancel connection event
+activate EventSystem
+EventSystem -> EventSystem: Check and enqueue events
+== Framework Event System Processes Cancel Connection Event ==
+EventSystem ->> ConnectService: Process Cancel Connection Event
+activate ConnectService
+ConnectService ->> SharedData: Get Connection Parameters\n(e.g., IP, Port, etc.)
+activate SharedData
+SharedData -->> ConnectService: Return Connection Parameters
+deactivate SharedData
+== Pre-Checking Before Sending Cancel Request ==
+ConnectService ->> ConnectService: Collect necessary information for cancellation\nfrom Connection Parameters (e.g., connectSessionId, etc.) 
+alt Connect Session is truly In-Progress (e.g., connection attempt is still marked as in-progress, etc.)
+    |||
+    ConnectService ->> ConnectService: Stop timeout timer and Clear timeout tracking\nFor this connectSessionId
+    ConnectService ->> ConnectService: Mark session as cancellation pending
+    note over ConnectService #Yellow
+        After cancellation is initiated, any late runtime response for the cancelled connection session must be ignored.
+    end note
+    ConnectService ->> EventSystem: Notify Cancelling Connection Event\n(connectSessionId, etc.)
+    == Notify User of Connection Cancellation in Progress ==
+    note across #Yellow
+        << THIS FLOW IS JUST DRAFT VERSION AND WILL BE  REFINED LATER BASED ON ACTUAL IMPLEMENTATION AND SYSTEM DESIGN >>
+    end note
+    EventSystem ->> SceneService: Dispatch Cancelling Connection Event\n(to update UI and internal state accordingly)
+    activate SceneService
+    SceneService ->> EventSystem: Request update UI Scene\n(to reflect connection cancellation in progress)
+    deactivate SceneService
+    EventSystem ->> UI: Notify connection cancellation in progress\n(to update UI accordingly)
+    == Send Cancel Request to CoMod == 
+    ConnectService ->> Translator: Request to cancel connection attempt\n(connectSessionId, reason: user cancellation) 
+    activate Translator
+    Translator ->> Translator: Translate cancellation request to runtime format\n(connectSessionId, reason: user cancellation)
+    Translator ->> DeviceRunTimeManager: Send cancel request to DeviceRuntime\n(connectSessionId, reason: user cancellation)
+    activate DeviceRunTimeManager
+    DeviceRunTimeManager ->> DeviceRunTimeManager: Handle cancel request\n(connectSessionId, reason: user cancellation)
+    DeviceRunTimeManager ->> Translator: Notify cancellation result\n(success or failure with reason)
+    deactivate DeviceRunTimeManager
+    Translator ->> Translator: Translate cancellation result to service format\n(success or failure with reason)
+    Translator ->> ConnectService: Notify cancellation result\n(success or failure with reason)
+    deactivate Translator
+    |||
+    alt Cancellation is successful (e.g., cancellation request is accepted and processed successfully by runtime, etc.)
+        |||
+        ConnectService ->> EventSystem: Notify Connection Cancellation Success Event\n(connectSessionId, etc.)
+        note over ConnectService #Lime
+            Successful cancellation returns the connection session to a reconnectable disconnected/idle state.
+        end note
+        |||
+    else #Pink Cancellation Failed (e.g., cancellation request is rejected by runtime due to already completed connection attempt, etc.)
+        |||
+        ConnectService ->> ConnectService: Handle cancellation failure\n(e.g., Trigger recovery, log the failure, update internal state, etc.)
+        ConnectService ->> EventSystem: Notify Connection Cancellation Failed Event\n(connectSessionId, reason: cancellation rejected by runtime)
+        |||
+    end
+    |||
+else Connect Session is already completed (e.g., connection attempt already ends with success or failure, etc.)
+    |||
+    ConnectService ->> EventSystem: Notify Connection Cancellation Failed Event\n(connectSessionId, reason: session already completed)
+    note over ConnectService #Yellow
+        Since the connection session is already completed, cancellation request becomes invalid because the attempt is already finalized.
+        Current finalized result remains authoritative.
+    end note
+    |||
+else #Pink Connect Session is not existed or not In-Progress (e.g., connection attempt is not found or started yet, Be cancel earlier, etc.)
+    |||
+    ConnectService ->> EventSystem: Notify Connection Cancellation Failed Event\n(connectSessionId, reason: session not in-progress)
+    |||
+end
+== Reflect UI based on connection cancellation result ==
+note across #Yellow
+    << THIS FLOW IS JUST DRAFT VERSION AND WILL BE  REFINED LATER BASED ON ACTUAL IMPLEMENTATION AND SYSTEM DESIGN >>
+end note
+EventSystem ->> SceneService: Dispatch Connection Cancellation Result Event\n(to update UI and internal state accordingly)
+activate SceneService
+SceneService ->> EventSystem: Request update UI State\n(e.g., show notification)
+deactivate SceneService
+EventSystem ->> UI: Update UI State\n(e.g., show notification)
+deactivate EventSystem
+@enduml

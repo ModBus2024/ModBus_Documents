@@ -5,7 +5,7 @@ participant "<<UI Layer>>\nQML" as UI #LightSkyBlue
 participant "<<API Layer>>\nEventHelper" as EventHelper #Lime
 participant "<<Framework Layer>>\nEventSystem" as EventSystem #LightCoral
 participant "<<Service Layer>>\nConnectService" as ConnectService #Wheat
-participant "<<Gateway Layer>>\nMConnectTranslator" as Translator #Yellow
+participant "<<Gateway Layer>>\nMConnectNavigator" as Translator #Yellow
 participant "<<Framework Layer>>\nSharedData" as SharedData #LightCoral
 participant "<<Service Layer>>\nSceneService" as SceneService #Wheat
 skinparam SequenceMessageAlignment center
