@@ -1,0 +1,19 @@
+@startuml Scenario-Continuous-Control-Replace-Pending-Event-and-Reschedule-DueItem
+title Scenario: Continuous Control - Replace Pending Event and Reschedule DueItem
+actor "User" as User #Red
+participant "QML" as MainUI
+participant "<<ModBus API>>\nModBusUIEventHelper" as EventHelper #Yellow
+participant "<<ModBus API>>\nPolicyResolver" as PolicyResolver #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nKeyManager" as KeyManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nPendingSlotManager" as PendingSlotManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nPolicyScheduler" as PolicyScheduler #LightCyan
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+User -> MainUI: Perform a chain of UI Action\n(e.g., Slider Move)
+activate MainUI
+MainUI -> EventHelper: Push Event Request\n(methodId, payload)
+activate EventHelper #Yellow
+
+@enduml
