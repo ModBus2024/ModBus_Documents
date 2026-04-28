@@ -1,0 +1,116 @@
+@startuml Scenario-Notification-State-Update-Merge-Pending-Event-and-Reschedule-DueItem
+title Scenario: Notification / State Update - Merge Pending Event and Reschedule DueItem
+actor "User" as User #Red
+participant "QML" as MainUI
+participant "<<ModBus API>>\nModBusUIEventHelper" as EventHelper #Yellow
+participant "<<ModBus API>>\nPolicyResolver" as PolicyResolver #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nKeyManager" as KeyManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nPendingSlotManager" as SlotManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nCoalescerScheduler" as Scheduler #LightCyan
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+User -> MainUI: Perform a chain of notification/state update actions
+activate MainUI
+note over MainUI, EventHelper #Yellow
+    This scenario represents one invokeEvent() call in a notification/state-update chain.
+    Each subsequent event with the same StreamKey repeats the same flow
+    and merges into the previous pending payload in the same MergeSlot.
+end note
+MainUI -> EventHelper: invokeEvent\n(methodId, payload)
+activate EventHelper #Yellow
+EventHelper -> PolicyResolver: resolvePolicy\n(methodId, payload)
+activate PolicyResolver #LightCyan
+PolicyResolver -> PolicyResolver: Evaluate policies\nand determine effective policy\n(Detected Sematic: MERGE)
+PolicyResolver --> EventHelper: Return EffectivePolicy
+deactivate PolicyResolver
+alt EffectivePolicy is valid
+    EventHelper -> KeyManager: Compute StreamKey\n(methodId, payload, keyRule)
+    activate KeyManager #LightCyan
+        KeyManager -> KeyManager: Perform hashing method information\n(Based on methodId, keyRule)
+        KeyManager --> EventHelper: Return streamKey
+    deactivate KeyManager
+    opt #Pink StreamKey generation failed
+        |||
+        note over MainUI, EventHelper #Red
+            Ex: keyRule = payload.deviceId
+                payload did not contained deviceId
+        end note
+        EventHelper --> MainUI: Error Code E_INVALID_PAYLOAD / E_MISSING_KEY_FIELD
+        |||
+    end
+    EventHelper -> SlotManager: Find or prepare slot by StreamKey
+    activate SlotManager #LightCyan
+    SlotManager --> EventHelper: Return Slot Reference
+    EventHelper -> SlotManager: Validate Reference Slot with Effective Policy
+    |||
+    alt #Pink Existing slot policy is incompatible with current EffectivePolicy
+        |||
+        note over EventHelper #Red
+            For Ex:
+            - Current EffectivePolicy has Sematic is MERGE
+            - Returned Reference Slot has Sematic is REPLACE/QUEUE
+                --> Mismatching Sematic (Can cause unexpected behavior for CoalescerEngine)
+        end note
+        EventHelper --> MainUI: Return Error code E_MISMATCH_POLICY
+        |||
+    else #Pink Slot is not exist and Pending Slot count reached MAX_PENDING_SLOT
+        note over EventHelper, SlotManager #Red
+            Coalescer Engine has limited capacity to hold pending events, which is defined by MAX_PENDING_SLOT.
+            When there is no available slot for new StreamKey, Coalescer Engine shall reject incoming event to avoid unexpected behavior.
+            No available slot for new StreamKey
+        end note
+        EventHelper --> MainUI: Return Error code E_REJECTED_BY_GLOBAL_CAPACITY
+    end
+    |||
+    EventHelper -> SlotManager: Update current MergeSlot (EffectivePolicy)
+    SlotManager -> SlotManager: Apply MergeSlot Strategy\n(EffectivePolicy, Reference Slot)
+    note over EventHelper, SlotManager
+        With Notification/State Update..., Sematic shall be MERGE
+        Incoming payload will be merged into the current pending payload in the slot, and the GenerationToken will be renewed as well.
+        MergeSlot applies configured merge behavior.
+        By default, fields in the incoming payload overwrite fields with the same key
+        in the current pending payload, while unspecified fields are preserved.
+    end note
+    opt #Pink Apply Slot Strategy Failed
+        |||
+        note over EventHelper, SlotManager #Red
+            Apply Slot Strategy Failed covers internal PendingSlotManager failure
+            while applying MergeSlot semantic/correctness update.
+            For MERGE semantics, this includes merge payload failure.
+        end note
+        SlotManager --> EventHelper: Return Error Code E_FAILED_APPLY_SLOT_STRATEGY/E_FAILED_MERGE_PAYLOAD
+        EventHelper --> MainUI: Return Error Code E_FAILED_APPLY_SLOT_STRATEGY/E_FAILED_MERGE_PAYLOAD
+        |||
+    end
+    SlotManager -> KeyManager: Request new GenerationToken for StreamKey
+    activate KeyManager #LightCyan
+        KeyManager -> KeyManager: Generate new GenerationToken for specified StreamKey
+        note over KeyManager, SlotManager
+            GenerationToken for each StreamKey is unique and be increased monotonically
+            GenerationToken lifecycle is owned by SlotManager.
+            KeyManager only provides token value generation.
+        end note
+        KeyManager --> SlotManager: Return GenerationToken
+    deactivate KeyManager
+    SlotManager -> SlotManager: Update new GenerationToken for slot
+    note over EventHelper, SlotManager #Yellow
+        For notification, state update,... events with the same StreamKey,
+        the latest payload will be merged into previous pending payload,
+        and the previous dueItem becomes stale by GenerationToken mismatch.
+    end note
+    SlotManager -> SlotManager: MergeSlot computes dueAtMs\nbased on RatePolicy and slot timing state
+    SlotManager --> EventHelper: Return {Error Code=E_OK_SCHEDULED/E_OK_RESCHEDULED, GenerationTokenSnapShot, DueAtMs}
+    deactivate SlotManager
+    |||
+    EventHelper -> Scheduler: Schedule merged-value dueItem (GenerationTokenSnapShot, DueAtMs)
+    EventHelper --> MainUI: Return Error Code E_OK_SCHEDULED/E_OK_RESCHEDULED
+    |||
+else #Pink EffectivePolicy is Invalid (Resolve Policy Failed)
+    |||
+    EventHelper --> MainUI: Return Error Code E_INVALID_POLICY
+    |||
+end
+
+@enduml
