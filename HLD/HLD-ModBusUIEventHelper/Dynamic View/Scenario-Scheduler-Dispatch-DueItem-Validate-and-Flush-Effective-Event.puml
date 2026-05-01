@@ -1,0 +1,119 @@
+@startuml Scenario-Scheduler-Dispatch-DueItem-Validate-and-Flush-Effective-Event
+title Scenario: Scheduler Dispatch DueItem - Validate and Flush Effective Event
+participant "<<Backend Framework>>\nModBusSharedData" as BackendSharedData #LightYellow
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nPendingSlotManager" as SlotManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nCoalescerScheduler" as Scheduler #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nKeyManager" as KeyManager #LightCyan
+participant "<<Backend Framework>>\nModBusEventHandler" as BackendEventHandler #LightYellow
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+== Coalescer Scheduler Wakes Up At DueAtMs Time ==
+Scheduler -> Scheduler: Pops all DueItems\n(with DueAtMs <= Current Time)
+activate Scheduler #LightCyan
+note over Scheduler
+    The detailed scheduling algorithm is out of HLD scope.
+    CoalescerScheduler is required to dispatch dueItems according to dueAtMs and to support dynamic add/update/remove operations efficiently.
+end note
+|||
+loop For Each DueItem
+    note over Scheduler
+        The CoalescerEngine shall provide thread-safe access to scheduler queues and pending slots. 
+        The detailed locking model, such as shared/exclusive locking or per-slot locking, will be defined in SDD.
+    end note
+    Scheduler -> SlotManager: Request flush event\n(DueItem's informations)
+    activate SlotManager #LightCyan
+    SlotManager -> SlotManager: Find Specified Slot by StreamKey in DueItem
+    alt Slot Found
+        SlotManager -> SlotManager: Validate dueItem and prepare EffectiveEventData\n(e.g., check if event is outdated/stale by comparing with DueItem)
+        SlotManager --> Scheduler: Return FlushResult
+        |||
+    else #Pink Slot Reference Not Found (e.g., Slot is flushed)
+        |||
+        SlotManager --> Scheduler: Return Null/Invalid FlushResult
+        |||
+    end
+    deactivate SlotManager
+    |||
+    alt FlushResult is valid
+        |||
+        alt FlushStatus is ReadyToDispatch
+            |||
+            note over SlotManager, Scheduler
+                FlushStatus is:
+                    ReadyToDispatch,
+                    StaleDueItem,
+                    SlotNotFound,
+                    SlotCancelled,
+                    NoPendingData,
+                    TokenMismatch,
+                    InternalError
+                };
+            end note
+            Scheduler -> KeyManager: Request new SharedDataToken for the event
+            activate KeyManager #LightCyan
+            KeyManager --> Scheduler: Return SharedDataToken
+            deactivate KeyManager
+            Scheduler -> BackendSharedData: Stored EffectiveEventData's Payload with SharedDataToken
+            activate BackendSharedData #LightYellow
+            BackendSharedData --> Scheduler: Return Storage Result (Success/Failure)
+            deactivate BackendSharedData
+            |||
+            alt Storage Result is Success
+                Scheduler -> Scheduler: Create backend event using ecMethodId + SharedDataToken
+                Scheduler -> BackendEventHandler: Add New Event to Event Queue with SharedDataToken
+                activate BackendEventHandler #LightYellow
+                BackendEventHandler --> Scheduler: Return Handling Result (Success/Failure)
+                deactivate BackendEventHandler
+                |||
+                alt #Lime Event Dispatched Successfully
+                    |||
+                    Scheduler -> SlotManager: Request to flush the slot after successful dispatch
+                    activate SlotManager #LightCyan
+                    SlotManager -> SlotManager: Flush the dispatched event and update slot state
+                    |||
+                    opt QueueSlot has next item
+                        SlotManager -> Scheduler: Return Next DueItem for the Slot
+                        Scheduler -> Scheduler: Update the DueItem in Scheduler Queue with new DueAtMs
+                        |||
+                    end
+                    |||
+                else #Pink Event Dispatch Failed with retryable error
+                    |||
+                    note over Scheduler, BackendEventHandler #Red
+                        If the event handling failed with retryable error (e.g., Temporary DB connection issue), Coalescer Scheduler can reschedule the event by updating its DueAtMs to a later time.
+                        This can improve the reliability of event processing without losing events due to transient issues.
+                        <<This is an optional behavior and can be designed based on specific requirements.>>
+                    end note
+                    Scheduler -> Scheduler: Reschedule DueItem to a later time for retry
+                    |||
+                end
+                |||
+            else #Pink Storage Result is Failure (e.g., due to transient storage issue)
+                |||
+                Scheduler -> Scheduler: Reschedule DueItem to a later time for retry
+                |||
+            end
+            |||    
+        else #Pink FlushStatus is not ReadyToDispatch (e.g., StaleDueItem, SlotNotFound, SlotCancelled, NoPendingData, TokenMismatch, InternalError)
+            |||
+            note over Scheduler #Red
+                If the FlushResult indicates that the DueItem is stale or the Slot is not in a valid state for dispatching, Coalescer Scheduler shall discard the DueItem to avoid unexpected behavior.
+                This validation is crucial to ensure the correctness and reliability of event processing in Coalescer Scheduler.
+            end note
+            |||
+        end
+        |||
+    else #Pink FlushResult is invalid (e.g., Slot is flushed / DueItem is outdated / DueItem is stale)
+        |||
+        note over Scheduler, SlotManager #Red
+            Coalescer Scheduler shall validate each DueItem before dispatching to ensure the correctness of event processing.
+            If the validation failed, Coalescer Scheduler shall discard the DueItem to avoid unexpected behavior.
+        end note
+        Scheduler --> Scheduler: Discard DueItem and Continue next iteration
+        |||
+    end
+    |||
+end
+@enduml

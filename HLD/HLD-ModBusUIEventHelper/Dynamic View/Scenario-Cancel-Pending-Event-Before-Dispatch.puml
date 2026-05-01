@@ -1,0 +1,14 @@
+@startuml Scenario-Cancel-Pending-Event-Before-Dispatch
+title Scenario: Cancel Pending Event Before Dispatch
+actor "User" as User #Red
+participant "QML" as MainUI
+participant "<<Backend Framework>>\nModBusSharedData" as BackendSharedData #LightYellow
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nPendingSlotManager" as SlotManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nCoalescerScheduler" as Scheduler #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nKeyManager" as KeyManager #LightCyan
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+== User Cancels Pending Event Before Dispatch ==
+@enduml
