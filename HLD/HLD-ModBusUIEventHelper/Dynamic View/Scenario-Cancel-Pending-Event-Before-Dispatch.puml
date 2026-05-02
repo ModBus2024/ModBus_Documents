@@ -2,13 +2,102 @@
 title Scenario: Cancel Pending Event Before Dispatch
 actor "User" as User #Red
 participant "QML" as MainUI
-participant "<<Backend Framework>>\nModBusSharedData" as BackendSharedData #LightYellow
-participant "<<ModBus API>>\n<<Coalescer Engine>>\nPendingSlotManager" as SlotManager #LightCyan
-participant "<<ModBus API>>\n<<Coalescer Engine>>\nCoalescerScheduler" as Scheduler #LightCyan
+participant "<<ModBus API>>\nModBusUIEventHelper" as EventHelper #Yellow
+participant "<<ModBus API>>\nPolicyResolver" as Resolver #LightYellow
 participant "<<ModBus API>>\n<<Coalescer Engine>>\nKeyManager" as KeyManager #LightCyan
+participant "<<ModBus API>>\n<<Coalescer Engine>>\nPendingSlotManager" as SlotManager #LightCyan
 
 skinparam SequenceMessageAlignment center
 autonumber 1.0
 
 == User Cancels Pending Event Before Dispatch ==
+User -> MainUI: Performs a cancel-related UI action\n(e.g., closes a dialog, leaves screen, ...)
+activate MainUI
+MainUI -> EventHelper: cancelPendingEvent\n(ecMethodId, payload)
+activate EventHelper #Yellow
+EventHelper -> Resolver: Resolve Policy\n(methodId)
+activate Resolver #LightYellow
+Resolver -> Resolver: Resolve through Policies Map
+Resolver --> EventHelper: Return EffectivePolicy
+deactivate Resolver
+|||
+alt EffectivePolicy is valid
+    EventHelper -> KeyManager: Compute StreamKey\n(methodId, payload, keyRule)
+    activate KeyManager #LightCyan
+    KeyManager -> KeyManager: Perform hashing method information\n(Based on methodId, keyRule)
+    KeyManager --> EventHelper: Return streamKey
+    deactivate KeyManager
+    |||
+    opt #Pink StreamKey generation failed
+        |||
+        note over MainUI, EventHelper #Red
+            Ex: keyRule = payload.deviceId
+                payload did not contained deviceId
+        end note
+        EventHelper --> MainUI: Error Code E_INVALID_PAYLOAD / E_MISSING_KEY_FIELD
+        EventHelper -x EventHelper: Exit
+        |||
+    end
+    EventHelper -> SlotManager: Find slot by StreamKey
+    activate SlotManager #LightCyan
+    SlotManager --> EventHelper: Return Slot Reference
+    |||
+    EventHelper -> SlotManager: Validate Reference Slot with Effective Policy
+    |||
+    alt Slot Reference is found and valid for cancelation
+        EventHelper -> SlotManager: Apply cancelation logic to the slot\n(Based on EffectivePolicy)
+        |||
+        note over EventHelper, SlotManager #Yellow
+            QueueSlot:
+              - Remove pending queue item(s) that have not been dispatched
+              - If current head item has not been flushed, cancel it as well
+              - Clear queue if cancel scope is stream-level
+            ReplaceSlot:
+              - Clear latest pending payload
+            MergeSlot:
+              - Clear merged pending payload
+        end note
+        |||
+        SlotManager -> SlotManager: Invalidates current GenerationToken\nOr updates slot state to Cancelled/Empty
+        |||
+        note over SlotManager
+            Existing dueItem in CoalescerScheduler does not need to be physically removed immediately.
+            When old dueItem wakes later, SCN-4 handles it:
+                - token mismatch
+                - slot cancelled
+                - no pending data
+                → discard dueItem / no-op
+        end note
+        |||
+        SlotManager --> EventHelper: Return cancelation result (success/failure)
+        note over EventHelper, SlotManager #Yellow
+            PendingSlotManager shall serialize cancel and flush operations.
+            The final result depends on which operation commits first.
+        end note
+        deactivate SlotManager
+        EventHelper --> MainUI: Return cancelation result to UI
+        |||
+    else #Pink Slot Reference is found but is not valid for cancelation (e.g., already dispatched, or EffectivePolicy does not allow cancelation)
+        |||
+        EventHelper --> MainUI: Return Error Code E_CANCEL_REJECTED / E_ALREADY_DISPATCHED
+        note over MainUI, EventHelper #Red
+            Reason may be AlreadyDispatched, PolicyNotCancellable, or SlotInFlush.
+        end note
+        |||
+    else #Pink Slot Reference is not found
+        |||
+        EventHelper --> MainUI: Return Error Code E_SLOT_NOT_FOUND
+        note over MainUI, EventHelper #Red
+            This interface does not cancel backend execution after the event has been enqueued.
+        end note
+        |||
+    end
+    |||
+else #Pink EffectivePolicy is Invalid (Resolve Policy Failed)
+    |||
+    EventHelper --> MainUI: Return Error Code E_INVALID_POLICY
+    |||
+end
+deactivate EventHelper
+deactivate MainUI
 @enduml
