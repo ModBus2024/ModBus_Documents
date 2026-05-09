@@ -1,0 +1,89 @@
+@startuml Scenario-Application-Booting-Initialize-DataHelper-and-Lazy-Binding-Registry
+title Scenario: Application Booting - Initialize DataHelper and Lazy Binding Registry
+participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
+participant "<<Framework Layer>>\nModBusApplication" as Application #LightGreen
+participant "<<APIs Layer>>\nModBusUILoader" as Loader #LightYellow
+participant "<<APIs Layer>>\nModBusUIDataHelper" as DataHelper #Yellow
+participant "<<APIs Layer>>\nModBusComponentMonitor / ModBusModelMonitor" as InternalMonitor #Yellow
+participant "<<Framework Layer>>\nModBusTimerMonitor" as TimerMonitor #LightGreen
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+== Application Booting - DataHelper Initialization Phase ==
+|||
+note across #Lime
+    This scenario covers the boot-time construction and initialization of ModBusUIDataHelper.
+    During this phase, ModBusUIDataHelper will:
+        1. Initializes its internal state, prepares ComponentMonitor and ModelMonitor, registers lazy factories
+        2. Lookup metadata for QML-facing binding data objects/models,
+        3. Exposed to QML through the Qt Meta-Object system.
+    Actual Window, Scene, and Model instances are not eagerly created in this scenario -> they are created lazily during QML lookup or runtime update scenarios.
+end note
+Application -> Loader: Init UI Loader
+activate Application #LightGreen
+activate Loader #LightYellow
+Loader -> DataHelper: Create Data Helper
+activate DataHelper #Yellow
+DataHelper --> Loader: Return Data Helper Instance
+deactivate DataHelper
+alt DataHelper created successfully
+    Loader -> DataHelper: onInititalize()
+    activate DataHelper #Yellow
+    DataHelper -> DataHelper: Initialize internal data structures\nand resources
+    DataHelper -> InternalMonitor: Create and Initialize Internal Monitors
+    |||
+    note over DataHelper, InternalMonitor
+        Internal Monitors are:
+            - ModBusComponentMonitor
+            - ModBusModelMonitor
+    end note
+    activate InternalMonitor #Yellow
+    InternalMonitor -> InternalMonitor: Init Cache Containers\nLookup Tables, etc...
+    InternalMonitor -> InternalMonitor: Init Factories/Registries\n(e.g., WindowDataFactory, SceneDataFactory, etc...)
+    note over InternalMonitor
+        This scenario does not eagerly create all Window / Scene / Model data instances.
+        Actual binding data objects and models are created lazily when QML first calls getWindow(), getScene(), or getModel(),
+        or when an internal UI-thread update requires an instance according to the configured creation policy.
+    end note
+    InternalMonitor --> DataHelper: Return Initialization Status
+    deactivate InternalMonitor
+    |||
+    opt #Pink Initialization Failed
+        DataHelper --> Loader: Return E_BINDING_REGISTRY_INVALID\n(Initialization Failed)
+        Loader --> Application: Return E_DATA_HELPER_INIT_FAILED\n(DataHelper Initialization Failed)
+        |||
+    end
+    |||
+    DataHelper -> TimerMonitor: Create Timer / Scheduler task for DataChanged Scanning
+    activate TimerMonitor #LightGreen
+    TimerMonitor -> TimerMonitor: Setup periodic scan timer\n(With configured interval)
+    TimerMonitor --> DataHelper: Return Timer Instance
+    deactivate TimerMonitor
+    |||
+    opt #Pink Timer Creation Failed
+        DataHelper --> Loader: Return E_SCAN_TIMER_CREATION_FAILED\n(Timer Creation Failed)
+        Loader --> Application: Return E_DATA_HELPER_INIT_FAILED\n(DataHelper Initialization Failed)
+        |||
+    end
+    |||
+    DataHelper --> Loader: Return Success Code E_OK\n(DataHelper Initialized Successfully)
+    |||
+else #Pink DataHelper created failure
+    Loader --> Application: Return Error Code\n(DataHelper Creation Failed)
+    |||
+end
+deactivate Loader
+
+== Register DataHelper to Qt Meta-Object System ==
+opt Success Code received
+    Application -> Loader: Get DataHelper Instance
+    activate Loader #LightYellow
+    Loader --> Application: Return DataHelper Instance
+    deactivate Loader
+    Application -> MainUI: Register DataHelper\n(To UI Layer for further usage)
+    |||
+end
+deactivate Application
+@enduml
