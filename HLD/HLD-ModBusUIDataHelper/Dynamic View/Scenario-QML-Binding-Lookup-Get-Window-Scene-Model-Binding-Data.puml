@@ -1,0 +1,62 @@
+@startuml Scenario-QML-Binding-Lookup-Get-Window-Scene-Model-Binding-Data
+title Scenario: QML Binding Lookup - Get Window, Scene, or Model Binding Data
+participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
+participant "<<APIs Layer>>\nModBusUIDataHelper" as DataHelper #Yellow
+participant "<<APIs Layer>>\nModBusComponentMonitor / ModBusModelMonitor" as InternalMonitor #Yellow
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+== Application Life Cycle Started - QML request get binding data ==
+|||
+MainUI -> DataHelper: getWindow/getScene/getModel\n(bindingId)
+activate MainUI #LightSkyBlue
+activate DataHelper #Yellow
+DataHelper -> DataHelper: Validates request
+note over DataHelper
+    In this step, DataHelper will validate validation of:
+        - bindingId (Included windowId, sceneId, modelId) is valid or not?
+        - Specified Registry/Factory is existed/ready or not?
+end note
+alt Validation Success
+    DataHelper -> InternalMonitor: Request getOrCreate binding data instance\n(bindingId)
+    activate InternalMonitor #Yellow
+    note over InternalMonitor
+        Window, Scene, Model in this case is Data Binding reference
+        They are not the actual Window, Scene, Model in QML, but the reference that contained Presentation Data used for QML binding
+    end note
+    |||
+    InternalMonitor -> InternalMonitor: Check if the instance already exists in cache
+    alt Instance does not exist in cache
+        InternalMonitor -> InternalMonitor: Create and initialize a new binding data/model instance\n(bindingId)
+        opt #Pink New Instance creation failed
+            InternalMonitor --> DataHelper: Return nullptr with code E_BINDING_OBJECT_CREATION_FAILED
+            DataHelper --> MainUI: Return nullptr with error code
+            |||
+        end
+        InternalMonitor -> InternalMonitor: Update Cache
+        InternalMonitor --> DataHelper: Return the newly created instance\nSuccess Code E_NEW_INSTANCE_CREATED_OK
+        DataHelper --> MainUI: Return the newly created instance
+        |||
+    else Instance exists in cache
+        InternalMonitor --> DataHelper: Return the existing instance\nSuccess Code E_EXISTING_INSTANCE_RETURNED_OK
+        DataHelper --> MainUI: Return the existing instance
+        deactivate InternalMonitor #Yellow
+        |||
+    end
+    |||
+    note over MainUI, InternalMonitor #Yellow
+        QML-facing QObject/model instances are owned by DataHelper/Monitor.
+        QML only holds references and shall not delete them.
+        Instances shall be created/accessed in the proper Qt UI thread context.
+    end note
+    |||
+else #Pink Validation Failed
+    DataHelper --> MainUI: Return nullptr with code E_INVALID_BINDING_ID
+    deactivate DataHelper #Yellow
+    MainUI -> MainUI: Handle the validation error case\n(e.g., show error message, use default instance, etc.)
+    |||
+end
+
+@enduml
