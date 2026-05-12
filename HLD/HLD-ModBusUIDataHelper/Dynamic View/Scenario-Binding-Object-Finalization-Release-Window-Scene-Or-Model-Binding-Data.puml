@@ -1,0 +1,62 @@
+@startuml Scenario-Binding-Object-Finalization-Release-Window-Scene-Or-Model-Binding-Data
+title Scenario: Binding Object Finalization and Release of Window, Scene, or Model Binding Data
+participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
+participant "<<APIs Layer>>\nModBusUIPresentationHelper" as PresentationHelper #LightYellow
+participant "<<APIs Layer>>\nModBusUIDataHelper" as DataHelper #Yellow
+participant "<<APIs Layer>>\nModBusComponentMonitor / ModBusModelMonitor" as InternalMonitor #Yellow
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+== QML visual Scene / Popup / Window is unloaded or destroyed ==
+|||
+MainUI -> MainUI: Triggered by QML visual element destruction\n(e.g., onDestruction, onClosed)
+activate MainUI #LightSkyBlue
+MainUI -> PresentationHelper: Notify about visual element destruction\n(releaseScopeId)
+activate PresentationHelper #LightYellow
+PresentationHelper -> DataHelper: Request to finalize binding data\n(releaseScopeId)
+note over PresentationHelper, DataHelper
+    Destroyed component should be Window(Included Popup window)/Scene (Parents components)
+    All others binding data will be destroyed with the parent Window/Scene
+end note
+DataHelper -> DataHelper: Validate releaseScopeId and identify binding data to finalize
+alt Valid releaseScopeId and binding data found
+    DataHelper -> InternalMonitor: ReleaseBindingData(releaseScopeId)
+    activate InternalMonitor #Yellow
+    InternalMonitor -> InternalMonitor: schedule deleteLater()\nor safe release in UI thread\n(Associated with releaseScopeId)
+    note over InternalMonitor
+        For Thread-Safety, Binding data object's cleanup Progress should be perfomred in UI thread
+    end note
+    InternalMonitor --> DataHelper: Return status code
+    deactivate InternalMonitor #Yellow
+    alt Successful finalization and release
+        DataHelper -> DataHelper: Clear binding cache entry and update tracking
+        note over DataHelper
+            After a binding scope is finalized, upstream logic shall stop producing UI presentation updates for that inactive scope.
+            Updates targeting finalized scopes are treated as lifecycle/configuration errors and are not part of the normal cleanup path.
+        end note
+        DataHelper --> PresentationHelper: Return E_OK
+        |||
+    else #Pink Finalization or release failed
+        DataHelper --> PresentationHelper: Return E_FINALIZATION_FAILED
+        |||
+    end
+    |||
+else No valid binding data found
+    note over PresentationHelper, DataHelper
+        Destroyed component is Windows/Scenes
+            -> They always valid (Because QML owned their lifecycle, Helpers just monitor/tracking them)
+        But, Their binding data may already be finalized by previous destruction of parent Window/Scene,
+        or they may not exist at all (e.g., destroyed component is Popup window which doesn't have binding data)
+            -> In such cases, Helpers will just return error code without any error log, to avoid confusion and unnecessary error logs
+    end note
+    DataHelper --> PresentationHelper: Return E_NO_BINDING_DATA
+    |||
+end
+activate DataHelper #Yellow
+note over PresentationHelper, InternalMonitor #Lime
+    ModBusUIDataHelper does not destroy QML visual objects. It only releases QML-facing binding data objects/models owned by DataHelper/Monitor.
+end note
+
+@enduml
