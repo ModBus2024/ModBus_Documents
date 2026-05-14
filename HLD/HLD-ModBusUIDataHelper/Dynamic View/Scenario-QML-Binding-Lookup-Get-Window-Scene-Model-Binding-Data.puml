@@ -2,7 +2,7 @@
 title Scenario: QML Binding Lookup - Get Window, Scene, or Model Binding Data
 participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
 participant "<<APIs Layer>>\nModBusUIDataHelper" as DataHelper #Yellow
-participant "<<APIs Layer>>\nModBusComponentMonitor / ModBusModelMonitor" as InternalMonitor #Yellow
+participant "<<Framework Layer>>\nModBusComponentMonitor / ModBusModelMonitor" as InternalMonitor #LightGreen
 
 skinparam SequenceMessageAlignment center
 autonumber 1.0
@@ -21,7 +21,7 @@ note over DataHelper
 end note
 alt Validation Success
     DataHelper -> InternalMonitor: Request getOrCreate binding data instance\n(bindingId)
-    activate InternalMonitor #Yellow
+    activate InternalMonitor #LightGreen
     note over InternalMonitor
         Window, Scene, Model in this case is Data Binding reference
         They are not the actual Window, Scene, Model in QML, but the reference that contained Presentation Data used for QML binding
@@ -42,7 +42,7 @@ alt Validation Success
     else Instance exists in cache
         InternalMonitor --> DataHelper: Return the existing instance\nSuccess Code E_EXISTING_INSTANCE_RETURNED_OK
         DataHelper --> MainUI: Return the existing instance
-        deactivate InternalMonitor #Yellow
+        deactivate InternalMonitor #LightGreen
         |||
     end
     |||

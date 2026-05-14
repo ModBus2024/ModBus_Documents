@@ -4,7 +4,7 @@ participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
 participant "<<Framework Layer>>\nModBusApplication" as Application #LightGreen
 participant "<<APIs Layer>>\nModBusUILoader" as Loader #LightYellow
 participant "<<APIs Layer>>\nModBusUIDataHelper" as DataHelper #Yellow
-participant "<<APIs Layer>>\nModBusComponentMonitor / ModBusModelMonitor" as InternalMonitor #Yellow
+participant "<<Framework Layer>>\nModBusComponentMonitor / ModBusModelMonitor" as InternalMonitor #LightGreen
 participant "<<Framework Layer>>\nModBusTimerMonitor" as TimerMonitor #LightGreen
 
 skinparam SequenceMessageAlignment center
@@ -39,7 +39,7 @@ alt DataHelper created successfully
             - ModBusComponentMonitor
             - ModBusModelMonitor
     end note
-    activate InternalMonitor #Yellow
+    activate InternalMonitor #LightGreen
     InternalMonitor -> InternalMonitor: Init Cache Containers\nLookup Tables, etc...
     InternalMonitor -> InternalMonitor: Init Factories/Registries\n(e.g., WindowDataFactory, SceneDataFactory, etc...)
     note over InternalMonitor

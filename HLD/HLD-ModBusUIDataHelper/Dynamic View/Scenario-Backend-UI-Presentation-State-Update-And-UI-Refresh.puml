@@ -3,7 +3,7 @@ title Scenario: Backend UI Presentation State Update and UI Refresh
 participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
 participant "<<Framework Layer>>\nModBusSharedData" as SharedData #LightGreen
 participant "<<APIs Layer>>\nModBusUIDataHelper" as DataHelper #Yellow
-participant "<<APIs Layer>>\nModBusComponentMonitor / ModBusModelMonitor" as InternalMonitor #Yellow
+participant "<<Framework Layer>>\nModBusComponentMonitor / ModBusModelMonitor" as InternalMonitor #LightGreen
 participant "<<Service Layer>>\nSceneService" as Service #LightCoral
 participant "<<Framework Layer>>\nModBusTimer" as Scheduler #LightGreen
 
@@ -73,7 +73,7 @@ alt Flags indicate data changes (At lease 1 bit is set)
         end note
         |||
         DataHelper -> InternalMonitor: UpdateWindowData/UpdateSceneData/UpdateModelData\n(bindingId, datakey, newValue)
-        activate InternalMonitor #Yellow
+        activate InternalMonitor #LightGreen
         note over InternalMonitor
             InternalMonitor will:
                 - Update the corresponding WindowData/SceneData/ModelData instance based on the bindingId and datakey
