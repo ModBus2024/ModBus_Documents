@@ -1,0 +1,32 @@
+@startuml Scenario-Backend-Approved-Create-UI-Presentation-Object
+title Scenario: Backend Approved Create UI Presentation Object
+
+actor "User" as User #Red
+participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
+participant "<<APIs Layer>>\n<<UIPrensentationHelper>>\nModBusUIPrensentationHelper" as PrensentationHelper #Yellow
+participant "<<APIs Layer>>\n<<UIPrensentationHelper>>\nPrensentationRegistry" as PrensentationRegistry #Yellow
+participant "<<Backend Service Layer>>\nSceneService" as SceneService #Coral
+participant "<<APIs Layer>>\n<<UIEventHelper>>\nModBusUIEventHelper" as EventHelper #LightYellow
+participant "<<Backend Framework Layer>>\nEventSystem" as EventSystem #LightGreen
+participant "<<Backend Service Layer>>\nXXXService" as XXXService #Coral
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+== Load QML Object Requested by FrontEnd ==
+User -> MainUI: Clicked "New Device" Button
+note over User, MainUI
+    Clicked "New Device" button just an example to trigger the scenario
+        --> It can be any other user action that leads to loading a new QML object.
+end note
+activate MainUI #LightSkyBlue
+MainUI -> EventHelper: invokeEvent(commandId=Scene_Add_Device_Button_Clicked, payload={...})
+activate EventHelper #LightYellow
+EventHelper -> EventSystem: Publish event\n(Scene_Add_Device_Button_Clicked, payload={...})
+activate EventSystem #LightGreen
+... After some processing in the EventSystem, it triggers the backend service to create a new device and notify the UI to load the corresponding QML object ...
+EventSystem ->> SceneService: ModBus::Scene::action(ecActionId=Scene_New_Device_Added, args={...})
+activate SceneService #Coral
+
+@enduml
