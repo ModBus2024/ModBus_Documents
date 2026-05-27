@@ -3,18 +3,17 @@ title Scenario: Backend Approved Create UI Presentation Object
 
 actor "User" as User #Red
 participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
-participant "<<APIs Layer>>\n<<UIPrensentationHelper>>\nModBusUIPrensentationHelper" as PrensentationHelper #Yellow
+participant "<<APIs Layer>>\n<<UIPrensentationHelper>>\nModBusUIPrensentationHelper" as PresentationHelper #Yellow
 participant "<<APIs Layer>>\n<<UIPrensentationHelper>>\nPrensentationRegistry" as PrensentationRegistry #Yellow
 participant "<<Backend Service Layer>>\nSceneService" as SceneService #Coral
 participant "<<APIs Layer>>\n<<UIEventHelper>>\nModBusUIEventHelper" as EventHelper #LightYellow
 participant "<<Backend Framework Layer>>\nEventSystem" as EventSystem #LightGreen
-participant "<<Backend Service Layer>>\nXXXService" as XXXService #Coral
 
 skinparam SequenceMessageAlignment center
 autonumber 1.0
 
 |||
-== Load QML Object Requested by FrontEnd ==
+== Frontend User Action Submitted to Backend ==
 User -> MainUI: Clicked "New Device" Button
 note over User, MainUI
     Clicked "New Device" button just an example to trigger the scenario
@@ -23,10 +22,71 @@ end note
 activate MainUI #LightSkyBlue
 MainUI -> EventHelper: invokeEvent(commandId=Scene_Add_Device_Button_Clicked, payload={...})
 activate EventHelper #LightYellow
-EventHelper -> EventSystem: Publish event\n(Scene_Add_Device_Button_Clicked, payload={...})
+EventHelper -> EventSystem: Add MethodEvent\n(Scene_Add_Device_Button_Clicked, payload={...})
 activate EventSystem #LightGreen
-... After some processing in the EventSystem, it triggers the backend service to create a new device and notify the UI to load the corresponding QML object ...
-EventSystem ->> SceneService: ModBus::Scene::action(ecActionId=Scene_New_Device_Added, args={...})
+... Event Processing ...
+EventSystem ->> SceneService: ModBus::Scene::action(_actionId=ecActionId::Scene_New_Device_Added, args={...})
+deactivate EventHelper #LightYellow
 activate SceneService #Coral
+SceneService ->> SceneService: Validate UI Request Internally
+alt Validate Success
+    SceneService -> SceneService: Prepare Data for UI Presentation
+    SceneService ->> EventSystem: Add PresentationEvent(_presentId=ecPresent::Create_UI_Object, payload={...})
+    note over SceneService, EventSystem
+       EventType is depend on specified scenario
+        -> It can be Popup/Transition Event, etc.
+    end note
+    ... Event Processing ...
+    EventSystem ->> PresentationHelper: dispatch PresentationEvent(_presentId=ecPresent::Create_UI_Object, payload={...})
+    deactivate EventSystem #LightGreen
+    activate PresentationHelper #Yellow
+    PresentationHelper ->> PresentationHelper: Parse Payload and Collect Object Data\n(Included ObjectId)
+    PresentationHelper ->> PrensentationRegistry: Get Object Data by ObjectId
+    activate PrensentationRegistry #Yellow
+    PrensentationRegistry ->> PrensentationRegistry: Look up Object Data by ObjectId
+    PrensentationRegistry ->> PresentationHelper: Return Object Data
+    deactivate PrensentationRegistry #Yellow
+    alt Object Data Found
+        note over MainUI, PresentationHelper
+            Object Data includes necessary information for QML object creation, such as:
+                - Object Type/Id
+                - Instance Name (if needed)
+                - Any Additional Arguments for Object Creation
+        end note
+        PresentationHelper ->> PresentationHelper: Store Object State if Needed (Optional)
+        note over PresentationHelper #LightYellow
+            If presentation data found, that means backend has prepared everything for frontend to create the UI object.
+            So, QML object shall be loaded successfully without any further failure (Unless there is some unexpected error in the frontend)
+                --> So, there is no need to have additional error handling for the case when object data is found.
+        end note
+        PresentationHelper ->> MainUI: requestCreateUIObject\n(_objectType, _objectId, _instanceName, _args)
+        MainUI ->> MainUI: Loaded QML Object Based on Received Object Data
+        |||
+    else #Pink Object Data Not Found
+        PresentationHelper ->> MainUI: requestCreateUIObject Failed\n(_objectType=Popup)
+        MainUI ->> MainUI: Load Popup to Show Error Message
+        note over MainUI, PresentationHelper #Red
+            Fallback handling is policy-dependent:
+                - show error popup
+                - load default object
+                - log and ignore
+                - reject request
+        end note
+        |||
+    end
+    deactivate PresentationHelper #Yellow
+    deactivate MainUI #LightSkyBlue
+    |||
+else #Pink Validate Failed
+    SceneService ->> SceneService: Handle Validation Failure\n(eg: log error, prepare error message for UI, etc.)
+    note over SceneService #Red
+        If new presentation request is invalid, backend service should handle it properly, such as:
+            - Log Error for Debugging
+            - Prepare Error Message for UI if needed
+            - etc.
+        No need to show error handling in UI in this case.
+    end note
+    |||
+end
 
 @enduml
