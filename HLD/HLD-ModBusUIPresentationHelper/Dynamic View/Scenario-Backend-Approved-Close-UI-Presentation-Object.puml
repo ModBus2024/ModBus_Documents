@@ -1,0 +1,105 @@
+@startuml Scenario-Backend-Approved-Close-UI-Presentation-Object
+title Scenario: Backend Approved Close UI Presentation Object
+
+actor "User" as User #Red
+participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
+participant "<<APIs Layer>>\n<<UIPrensentationHelper>>\nModBusUIPrensentationHelper" as PresentationHelper #Yellow
+participant "<<APIs Layer>>\n<<UIPrensentationHelper>>\nPrensentationRegistry" as PrensentationRegistry #Yellow
+participant "<<Backend Service Layer>>\nSceneService" as SceneService #Coral
+participant "<<APIs Layer>>\n<<UIEventHelper>>\nModBusUIEventHelper" as EventHelper #LightYellow
+participant "<<Backend Framework Layer>>\nEventSystem" as EventSystem #LightGreen
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+== Frontend User Action Submitted to Backend ==
+User -> MainUI: Clicked Close Button on Device 0X Tab
+note over User, MainUI
+    When user focus on a specific device tab (eg: Device 0X) and click the close button
+        -> The frontend will trigger the scenario to close the selected device tab.
+end note
+activate MainUI #LightSkyBlue
+MainUI -> EventHelper: invokeEvent(commandId=Scene_Close_Device_Tab_Clicked, payload={...})
+activate EventHelper #LightYellow
+EventHelper -> EventSystem: Add MethodEvent\n(Scene_Close_Device_Tab_Clicked, payload={...})
+activate EventSystem #LightGreen
+... Event Processing ...
+EventSystem ->> SceneService: ModBus::Scene::action(_actionId=ecActionId::Scene_Close_Device_Tab, args={...})
+deactivate EventHelper #LightYellow
+deactivate EventSystem #LightGreen
+activate SceneService #Coral
+SceneService ->> SceneService: Check if Scene Close Request is Valid\n(eg: validate device id, check current state, etc.)
+alt Validate Success
+    note over SceneService
+        Validate the close request for the specific device tab, such as:
+            - Check if device id is valid
+            - Check if the device tab is currently open
+            - Check if the current state allows closing
+            - etc.
+    end note
+    SceneService -> SceneService: Prepare Data for UI Presentation
+    SceneService ->> EventSystem: Add PrensentationEvent(presenId=Close_UI_Object, payload={...})
+    ... Event Processing ...
+    EventSystem ->> PresentationHelper: dispatch PrensentationEvent(presenId=Close_UI_Object, payload={...})
+    deactivate EventSystem #LightGreen
+    activate PresentationHelper #Yellow
+    PresentationHelper ->> PresentationHelper: Parse Payload\n(Included objectId, instanceName, closedReason, etc.)
+    PresentationHelper ->> PresentationHelper: requestCloseUIObject\n(_objectId, _instanceName, _closedReason, _args)
+    activate PresentationHelper #Yellow
+    PresentationHelper ->> PrensentationRegistry: Get Object Data by objectId
+    activate PrensentationRegistry #Yellow
+    PrensentationRegistry ->> PrensentationRegistry: Look up Object Data by objectId
+    PrensentationRegistry ->> PresentationHelper: Return Object Data
+    deactivate PrensentationRegistry #Yellow
+    alt Object Data Found
+        note over MainUI, PresentationHelper
+            Object Data includes necessary information for QML to close an activating QML object, such as:
+                - objectType (eg: Popup, Tab, etc.)
+                - hostId (if needed for routing)
+                - objectId
+                - Instance Name (if needed)
+                - Any Additional Arguments for object closing
+        end note
+        PresentationHelper ->> MainUI: emit closeUIObjectRequested\n(_hostId, _objectType, _objectId, _instanceName, _args)
+        note over PresentationHelper, MainUI
+            Based on closedReason, the signal can be:
+                - closeUIObjectRequested: Just request the frontend to close the visual object, without forcing to unload or destroy it.
+                - destroyUIObjectRequested: Request the frontend to directly destroy the visual object.
+        end note
+        MainUI ->> MainUI: Handle Close UI Object Request\n(Based on Object Data)
+        deactivate PresentationHelper #Yellow
+        note over MainUI
+            After the visual object is actually closed, unloaded, or destroyed
+                ==> QML shall notify ModBusUIPresentationHelper through the lifecycle notification flow defined in SCN-2.
+                ==> Binding scope release is handled after destroyed/unloaded notification.
+        end note
+        |||
+    else #Pink Object Data Not Found
+        PresentationHelper ->> MainUI: requestCreateUIObject Failed\n(_objectType=Popup)
+        MainUI ->> MainUI: Load Popup to Show Error Message
+        note over MainUI, PresentationHelper #Red
+            Fallback handling is policy-dependent:
+                - show error popup
+                - load default object
+                - log and ignore
+                - reject request
+        end note
+        |||
+    end
+    deactivate PresentationHelper #Yellow
+    deactivate MainUI #LightSkyBlue
+    |||
+else #Pink Validate Failed
+    SceneService ->> SceneService: Handle Validation Failure\n(eg: log error, prepare error message for UI, etc.)
+    note over SceneService #Red
+        If new presentation request is invalid, backend service should handle it properly, such as:
+            - Log Error for Debugging
+            - Prepare Error Message for UI if needed
+            - etc.
+        No need to show error handling in UI in this case.
+    end note
+    |||
+end
+
+@enduml

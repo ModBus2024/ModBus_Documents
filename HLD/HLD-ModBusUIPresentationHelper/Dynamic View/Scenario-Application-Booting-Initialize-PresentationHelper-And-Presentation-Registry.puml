@@ -1,0 +1,68 @@
+@startuml Scenario: Application Booting - Initialize PresentationHelper and Presentation Registry
+title Scenario: Application Booting - Initialize PresentationHelper and Presentation Registry
+
+participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
+participant "<<Framework Layer>>\nModBusApplication" as Application #LightGreen
+participant "<<APIs Layer>>\nModBusUILoader" as Loader #LightYellow
+participant "<<APIs Layer>>\nModBusUIPrensentationHelper" as PrensentationHelper #Yellow
+participant "<<Framework Layer>>\nModBusResource" as Resource #LightGreen
+participant "<<Framework Layer>>\n<<EventSystem>>\nModBusEventHandler" as EventHandler #LightGreen
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+== Application Booting - PresentationHelper Initialization Phase ==
+|||
+Application -> Loader: Init UI Loader
+activate Application #LightGreen
+activate Loader #LightYellow
+Loader -> PrensentationHelper: Create Presentation Helper
+activate PrensentationHelper #Yellow
+PrensentationHelper -> EventHandler: Register as receiver (e.g., For UI update events, etc...)
+PrensentationHelper --> Loader: Return Presentation Helper Instance
+deactivate PrensentationHelper
+alt Presentation Helper created successfully
+    Loader -> PrensentationHelper: onInititalize()
+    activate PrensentationHelper #Yellow
+    PrensentationHelper -> Resource: Get UIManifest Resource
+    activate Resource #LightGreen
+    Resource --> PrensentationHelper: Return UIManifest Path
+    deactivate Resource
+    PrensentationHelper -> PrensentationHelper: Load and Parse UIManifest route metadata
+    PrensentationHelper -> PrensentationHelper: Initialize Presentation Registry\n(Register available presentation types)
+    alt Presentation Registry initialized successfully
+        PrensentationHelper --> Loader: Return Initialization Success (E_OK)
+        Loader -> Loader: Stored Presentation Helper Instance for future getHelper() calls
+        Loader --> Application: Return Initialization Success (E_OK)
+        |||
+    else #Pink Presentation Registry initialization failed
+        PrensentationHelper --> Loader: Return E_PRESENTATION_REGISTRY_INVALID\n(Initialization Failed)
+        Loader -> Loader: Free/Cleanup Presentation Helper resources
+        Loader --> Application: Return E_PRESENTATION_HELPER_INIT_FAILED\n(Presentation Helper Initialization Failed)
+        |||
+    end
+    |||
+else #Pink Presentation Helper creation failed
+    |||
+    Loader --> Application: Return E_PRESENTATION_HELPER_CREATION_FAILED\n(Presentation Helper Creation Failed)
+    |||
+end
+deactivate PrensentationHelper
+deactivate Loader
+deactivate Application
+|||
+== Post-Initialization Phase ==
+note across #Lime
+    After this initialization phase, ModBusUIPresentationHelper is ready to provide presentation metadata and factory methods to QML.
+    The actual creation of Window, Scene, and Model presentation instances happens lazily during QML lookup or runtime update scenarios.
+end note
+Application -> Loader: getHelper(ecHelperType::PresentationHelper)
+activate Application #LightGreen
+activate Loader #LightYellow
+Loader --> Application: Return Presentation Helper Instance
+deactivate Loader
+Application -> MainUI: Register Presentation Helper\n(Via QQmlContext::setContextProperty or similar)
+deactivate Application
+
+@enduml

@@ -1,0 +1,79 @@
+@startuml Scenario-Visual-Object-Lifecycle-Notification
+title Scenario: Visual Object Lifecycle Notification
+
+participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
+participant "<<APIs Layer>>n<<UIPrensentationHelper>>\nModBusUIPrensentationHelper" as PrensentationHelper #Yellow
+participant "<<APIs Layer>>n<<UIPrensentationHelper>>\nPrensentationRegistry" as PrensentationRegistry #Yellow
+participant "<<APIs Layer>>\n<<UIDataHelper>>\nModBusUIDataHelper" as DataHelper #LightYellow
+participant "<<APIs Layer>>\n<<UIDataHelper>>\nModBusComponentMonitor/ModBusModelMonitor" as Monitor #LightYellow
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+== New QML is Object Loaded ==
+MainUI -> PrensentationHelper: notifyUIObjectLoaded\n(objectName, instanceName)
+activate MainUI #LightSkyBlue
+activate PrensentationHelper #Yellow
+PrensentationHelper -> PrensentationHelper: Validate objectName and instanceName
+PrensentationHelper -> PrensentationRegistry: Resolved objectId from Registry
+activate PrensentationRegistry #Yellow
+PrensentationRegistry --> PrensentationHelper: Return objectId
+deactivate PrensentationRegistry
+alt objectId resolved successfully
+    PrensentationHelper -> PrensentationHelper: Updated runtime lifecycle state\n(For loaded object lifecycle tracking)
+    PrensentationHelper --> MainUI: Return success acknowledgment\n(e.g., E_OK)
+    |||
+else #Pink objectId resolution failed
+    PrensentationHelper --> MainUI: Return error notification\n(e.g., E_OBJECT_ID_NOT_FOUND)
+    |||
+end
+deactivate PrensentationHelper
+deactivate MainUI
+|||
+== QML Object is Closed ==
+MainUI -> PrensentationHelper: notifyUIObjectClosed\n(objectName, instanceName, closeReason)
+activate MainUI #LightSkyBlue
+activate PrensentationHelper #Yellow
+PrensentationHelper -> PrensentationHelper: Validate the lifecycle notification
+alt Valid notification
+    PrensentationHelper -> PrensentationRegistry: Update lifecycle state for the object instance\n(As Closed)
+    PrensentationHelper --> MainUI: Return success acknowledgment\n(e.g., E_OK)
+    note over MainUI, PrensentationHelper
+        When a QML object is closed but not destroyed, PresentationHelper can still keep track of its lifecycle state as "Closed".
+        No need to notify DataHelper in this case, since the object instance still exists and may be re-opened later.
+        The lifecycle state update in the registry is sufficient for tracking.
+    end note
+    |||
+else #Pink Invalid notification
+    PrensentationHelper --> MainUI: Return error + Failure Reason\n(e.g., E_INVALID_CLOSE_NOTIFICATION)
+    |||
+end
+deactivate PrensentationHelper
+deactivate MainUI
+|||
+== QML Object is Destroyed or Unloaded ==
+MainUI -> PrensentationHelper: notifyUIObjectDestroyed\n(objectName, instanceName)
+activate MainUI #LightSkyBlue
+activate PrensentationHelper #Yellow
+PrensentationHelper -> PrensentationHelper: Validate the lifecycle notification (objectName, instanceName)
+PrensentationHelper -> PrensentationRegistry: Resolved objectId from Registry
+activate PrensentationRegistry #Yellow
+PrensentationRegistry --> PrensentationHelper: Return objectId
+deactivate PrensentationRegistry
+alt objectId resolved successfully
+    PrensentationHelper -> PrensentationHelper: Updated runtime lifecycle state\n(For destroyed/unloaded object lifecycle tracking)
+    PrensentationHelper -> DataHelper: Notify object instance destroyed/unloaded (Via CallBack)\n(objectId, instanceName)
+    activate DataHelper #LightYellow
+    DataHelper -> Monitor: Update data-binding scope for destroyed/unloaded instance\n(objectId, instanceName)
+    activate Monitor #LightYellow
+    Monitor --> DataHelper: Acknowledge data-binding scope update
+    deactivate Monitor
+    DataHelper --> PrensentationHelper: Acknowledge object destroyed/unloaded notification
+    PrensentationHelper --> MainUI: Return success acknowledgment\n(e.g., E_OK)
+    |||
+else #Pink objectId resolution failed
+    PrensentationHelper --> MainUI: Return error notification\n(e.g., E_PRESENTATION_OBJECT_NOT_FOUND)
+    |||
+end
+@enduml
