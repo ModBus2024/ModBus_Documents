@@ -40,7 +40,9 @@ alt Validate Success
     EventSystem ->> PresentationHelper: dispatch PresentationEvent(_presentId=ecPresent::Create_UI_Object, payload={...})
     deactivate EventSystem #LightGreen
     activate PresentationHelper #Yellow
-    PresentationHelper ->> PresentationHelper: Parse Payload and Collect Object Data\n(Included ObjectId)
+    PresentationHelper ->> PresentationHelper: Parse Payload\n(Included ObjectId, instanceName, etc.)
+    PresentationHelper ->> PresentationHelper: requestCreateUIObject\n(_objectId, _instanceName, _args)
+    activate PresentationHelper #Yellow
     PresentationHelper ->> PrensentationRegistry: Get Object Data by ObjectId
     activate PrensentationRegistry #Yellow
     PrensentationRegistry ->> PrensentationRegistry: Look up Object Data by ObjectId
@@ -49,6 +51,7 @@ alt Validate Success
     alt Object Data Found
         note over MainUI, PresentationHelper
             Object Data includes necessary information for QML object creation, such as:
+                - HostId (if needed for routing)
                 - Object Type/Id
                 - Instance Name (if needed)
                 - Any Additional Arguments for Object Creation
@@ -59,8 +62,14 @@ alt Validate Success
             So, QML object shall be loaded successfully without any further failure (Unless there is some unexpected error in the frontend)
                 --> So, there is no need to have additional error handling for the case when object data is found.
         end note
-        PresentationHelper ->> MainUI: requestCreateUIObject\n(_objectType, _objectId, _instanceName, _args)
+        PresentationHelper ->> MainUI: emit createUIObjectRequested\n(_hostId, _objectType, _objectId, _instanceName, _args)
+        deactivate PresentationHelper #Yellow
         MainUI ->> MainUI: Loaded QML Object Based on Received Object Data
+        note over MainUI
+            After the visual object is actually created and loaded
+                ==> QML shall notify ModBusUIPresentationHelper through the lifecycle notification flow defined in SCN-2.
+                ==> Binding scope setup is handled after created/loaded notification.
+        end note
         |||
     else #Pink Object Data Not Found
         PresentationHelper ->> MainUI: requestCreateUIObject Failed\n(_objectType=Popup)

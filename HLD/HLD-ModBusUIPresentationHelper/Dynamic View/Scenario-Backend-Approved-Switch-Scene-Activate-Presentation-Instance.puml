@@ -1,0 +1,100 @@
+@startuml Scenario-Backend-Approved-Switch-Scene-Activate-Presentation-Instance
+title Scenario: Backend Approved Switch Scene and Activate Presentation Instance
+
+actor "User" as User #Red
+participant "<<UI Layer>>\nQML" as MainUI #LightSkyBlue
+participant "<<APIs Layer>>\n<<UIPrensentationHelper>>\nModBusUIPrensentationHelper" as PresentationHelper #Yellow
+participant "<<APIs Layer>>\n<<UIPrensentationHelper>>\nPrensentationRegistry" as PrensentationRegistry #Yellow
+participant "<<Backend Service Layer>>\nSceneService" as SceneService #Coral
+participant "<<APIs Layer>>\n<<UIEventHelper>>\nModBusUIEventHelper" as EventHelper #LightYellow
+participant "<<Backend Framework Layer>>\nEventSystem" as EventSystem #LightGreen
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+|||
+== Frontend User Action Submitted to Backend ==
+User -> MainUI: Clicked "Device 0X" Tab
+note over User, MainUI
+    When user click another device:
+        -> The frontend will trigger the scenario to switch scene to the selected device.
+end note
+activate MainUI #LightSkyBlue
+MainUI -> EventHelper: invokeEvent(commandId=Scene_Switch_Device_Tab_Clicked, payload={...})
+activate EventHelper #LightYellow
+EventHelper -> EventSystem: Add MethodEvent\n(Scene_Switch_Device_Tab_Clicked, payload={...})
+activate EventSystem #LightGreen
+... Event Processing ...
+EventSystem ->> SceneService: ModBus::Scene::action(_actionId=ecActionId::Scene_Switch_Device_Tab, args={...})
+deactivate EventHelper #LightYellow
+deactivate EventSystem #LightGreen
+activate SceneService #Coral
+SceneService ->> SceneService: Check if Scene Switch Request is Valid\n(eg: validate device id, check current state, etc.)
+alt Validate Success
+    SceneService -> SceneService: Prepare Data for UI Presentation
+    SceneService ->> EventSystem: Add TransitionEvent(ecSceneId=Scene_Device_0X, ecTransitionType=Transition_Forward, payload={...})
+    note over SceneService, EventSystem
+       EventType is depend on specified scenario
+        -> It can be Popup/Transition Event, etc.
+    end note
+    ... Event Processing ...
+    EventSystem ->> PresentationHelper: dispatch TransitionEvent(ecSceneId=Scene_Device_0X, ecTransitionType=Transition_Forward, payload={...})
+    deactivate EventSystem #LightGreen
+    activate PresentationHelper #Yellow
+    PresentationHelper ->> PresentationHelper: Parse Payload\n(Included sceneId, instanceName, etc.)
+    PresentationHelper ->> PresentationHelper: requestSwitchScene\n(_sceneId, _instanceName, _args)
+    activate PresentationHelper #Yellow
+    PresentationHelper ->> PrensentationRegistry: Get Object Data by SceneId
+    activate PrensentationRegistry #Yellow
+    PrensentationRegistry ->> PrensentationRegistry: Look up Object Data by SceneId
+    PrensentationRegistry ->> PresentationHelper: Return Object Data
+    note over PresentationHelper, PrensentationRegistry
+        In case of scene switch, the presentation helper will look up the object data based on sceneId,
+        (Which is included in the payload of transition event)
+    end note
+    deactivate PrensentationRegistry #Yellow
+    alt Object Data Found
+        note over MainUI, PresentationHelper
+            Object Data includes necessary information for QML to switch active scene, such as:
+                - HostId (if needed for routing)
+                - SceneId
+                - Instance Name (if needed)
+                - Any Additional Arguments for Scene Switching
+        end note
+        PresentationHelper ->> MainUI: emit switchSceneRequested\n(_hostId, _sceneId, _instanceName, _args)
+        deactivate PresentationHelper #Yellow
+        MainUI ->> MainUI: Switch Active Scene to "Device 0X"\n(Based on Object Data)
+        note over MainUI
+            After the scene is actually switched
+                ==> QML shall notify ModBusUIPresentationHelper through the lifecycle notification flow defined in SCN-2.
+                ==> Binding scope switch is handled after the switched scene is active and notification is sent.
+        end note
+        |||
+    else #Pink Object Data Not Found
+        PresentationHelper ->> MainUI: requestCreateUIObject Failed\n(_objectType=Popup)
+        MainUI ->> MainUI: Load Popup to Show Error Message
+        note over MainUI, PresentationHelper #Red
+            Fallback handling is policy-dependent:
+                - show error popup
+                - load default object
+                - log and ignore
+                - reject request
+        end note
+        |||
+    end
+    deactivate PresentationHelper #Yellow
+    deactivate MainUI #LightSkyBlue
+    |||
+else #Pink Validate Failed
+    SceneService ->> SceneService: Handle Validation Failure\n(eg: log error, prepare error message for UI, etc.)
+    note over SceneService #Red
+        If new presentation request is invalid, backend service should handle it properly, such as:
+            - Log Error for Debugging
+            - Prepare Error Message for UI if needed
+            - etc.
+        No need to show error handling in UI in this case.
+    end note
+    |||
+end
+
+@enduml
