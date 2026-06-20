@@ -1,0 +1,61 @@
+@startuml Scenario-CoMod-Initialization
+title Scenario: CoMod Initialization Sequence
+participant "<<BackendFramework Layer>>\nModBusFactory" as ModBusFactory #Coral
+participant "<<BackendFramework Layer>>\nModBusApplication" as Application #LightGreen
+participant "<<CoMod Layer>>\nCoModManager" as CoModManager #LightYellow
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+==Application Booting Phase==
+note across #Lime
+    During application startup, the onInitCoMod() function is called to initialize the CoMod subsystem.
+    This involves setting up the CoModManager and its associated components to be ready for handling CoMod requests and managing device runtimes.
+end note
+|||
+Application -> Application: onInitCoMod()
+activate Application #LightGreen
+Application -> ModBusFactory: Create CoModManager instance
+activate ModBusFactory #Coral
+ModBusFactory --> Application: Return CoModManager instance
+note over Application, ModBusFactory #Yellow
+    The initialization process will be terminated if the CoModManager instance cannot be created successfully
+    (As it is critical for the application's CoMod functionality).
+end note
+deactivate ModBusFactory #Coral
+Application -> CoModManager: onInitialize()
+==CoMod's Sub-Component Initialization Phase==
+activate CoModManager #LightYellow
+CoModManager -> CoModManager: createSubComponent(subComponentId)
+activate CoModManager #LightYellow
+loop All Sub-ComponentId in CoMod Layer
+    CoModManager -> CoModManager: Create sub-component instance based on subComponentId 
+    break #Pink Component creation failed
+        CoModManager -> CoModManager: Log error and handle failure\n(e.g., cleanup, retry, or abort initialization)
+        CoModManager --> Application: Return E_COMPONENT_CREATION_FAILED + error detail
+        |||
+    end
+    CoModManager -> CoModManager: Initialize sub-component instance
+    |||
+end
+deactivate CoModManager
+|||
+==CoMod's Sub-Component Wire Dependencies Building Up Phase==
+|||
+CoModManager -> CoModManager: buildWiredDependencies()
+activate CoModManager #LightYellow
+loop All Sub-Component in CoMod Layer
+    CoModManager -> CoModManager: Identify dependencies for the sub-component
+    CoModManager -> CoModManager: Wire dependencies (e.g., set pointers, register callbacks)
+    break #Pink Wiring failed
+        CoModManager -> CoModManager: Log error and handle failure\n(e.g., cleanup, retry, or abort initialization)
+        CoModManager --> Application: Return E_WIRING_FAILED + error details
+        |||
+    end
+    |||
+end
+deactivate CoModManager
+CoModManager --> Application: Return E_OK
+deactivate CoModManager
+
+@enduml

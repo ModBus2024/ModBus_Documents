@@ -1,0 +1,54 @@
+@startuml Scenerio-CoMod-Result-Callback-And-Runtime-State-Notification
+title Scenario: CoMod Result Callback And Runtime State Notification
+
+participant "<<Service Layer>>\nXXXEngine" as Engine #LightBlue
+participant "<<CoMod Layer>>\nCoModNotificationHandler" as CoModNotificationHandler #LightYellow
+participant "<<CoMod Layer>>\n<<NotificationProducer>>\nDeviceRuntimeManager/DeviceConfigurationPersistence" as NotificationProducer #LightCoral
+participant "<<Low-Level Component>>\nModBusDevice/FileDB" as CommandProcessor
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+==Device component receives the low-level result/event==
+CommandProcessor -> NotificationProducer: Report low-level operation result or runtime event
+note over NotificationProducer, CommandProcessor
+    Notification method is depended on specific operation, for ex:
+        - Device connection status changed: Notification is onConnectionStateChanged
+    For more information, please refer: https://chuquocvu1234.atlassian.net/wiki/spaces/ModBus/pages/69795841/HLD+CoMod#3.1-Interfaces
+end note
+activate NotificationProducer #LightCoral
+NotificationProducer -> CoModNotificationHandler: Submit normalized notification
+note over CoModNotificationHandler, NotificationProducer
+    Notification method is depended on specific operation, for ex:
+        - Device connection status changed: Notification is onConnectionNotification
+    For more information, please refer: https://chuquocvu1234.atlassian.net/wiki/spaces/ModBus/pages/69795841/HLD+CoMod#3.1-Interfaces
+end note
+activate CoModNotificationHandler #LightYellow
+CoModNotificationHandler -> CoModNotificationHandler: Validate notification data
+alt Notification data is valid
+    CoModNotificationHandler -> CoModNotificationHandler: Enqueue notification data to notification Queue
+    CoModNotificationHandler --> NotificationProducer: Acknowledge notification received (E_OK)
+    |||
+else #Pink Notification data is invalid
+    CoModNotificationHandler -> CoModNotificationHandler: Log error
+    CoModNotificationHandler --> NotificationProducer: Return error code (E_INVALID_NOTIFICATION_DATA)
+    note over CoModNotificationHandler, NotificationProducer #Red
+        When error code is returned, NotificationProducer will handle recovery action
+        For ex: retry notification or skip notification, etc.
+    end note
+    deactivate NotificationProducer
+    deactivate CoModNotificationHandler
+    |||
+end
+
+... Notification in notification Queue be processed ...
+CoModNotificationHandler ->> CoModNotificationHandler: Dequeue notification data from notification Queue
+activate CoModNotificationHandler #LightYellow
+CoModNotificationHandler ->> CoModNotificationHandler: Resolve matching registered listener(s)\n(Based on notification data)
+opt #Pink Receiver is not registered or receiver is not availablenotification
+    CoModNotificationHandler ->> CoModNotificationHandler: Record diagnostic information when required\nand discard the notification safely. 
+    |||
+end
+CoModNotificationHandler ->> Engine: Dispatch the corresponding Service-facing callback
+
+@enduml

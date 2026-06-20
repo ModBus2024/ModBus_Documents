@@ -1,0 +1,62 @@
+@startuml Scenerio-Asynchronous-Command-Processing-By-CoMod-Request-Handler
+title Scenario: Asynchronous Command Processing By CoMod Request Handler
+
+participant "<<CoMod Layer>>\nCoModRequestHandler" as CoModRequestHandler #LightYellow
+participant "<<CoMod Layer>>\n<<CommandReceiver>>\nDeviceRuntimeManager/DeviceConfigurationPersistence" as CommandReceiver #LightCoral
+participant "<<CommandProcessor>>\nModBusDevice/FileDB" as CommandProcessor #LightCoral
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+CoModRequestHandler -> CoModRequestHandler: Wait for an available command(In the request queue)
+== Command received and being processed==
+activate CoModRequestHandler #LightYellow
+CoModRequestHandler -> CoModRequestHandler: DequeueCommand(_commandEnvelope)
+CoModRequestHandler -> CoModRequestHandler: ValidateCommand(_commandEnvelope)
+alt Command validation success
+    CoModRequestHandler -> CoModRequestHandler: Read command's routing from metadata
+    note over CoModRequestHandler
+        The command's routing information is defined in the command metadata.
+        CoModRequestHandler will resolves the target ICommandReceiver(Based on ReceiverId or Command Category)
+    end note
+    opt #Pink Target Receiver NOT found
+        CoModRequestHandler --> CoModRequestHandler: Dump error log and skip processing
+        |||
+    end
+    CoModRequestHandler -> CommandReceiver: dispatchCommand(_commandEnvelope)
+    activate CommandReceiver
+    CommandReceiver -> CommandReceiver: Accept and schedule/initiate processing
+    note over CoModRequestHandler, CommandReceiver
+        To avoid blocking the command dispatching thread
+        -> the commandReceiver will be assigned to a new task for asynchronous processing.
+        -> Then return result to Handler as soon as possible
+    end note
+    CommandReceiver --> CoModRequestHandler: Return command acceptance result
+    note over CoModRequestHandler, CommandReceiver #Yellow
+        The result return from CommandReceiver can be:
+            - E_OK: Command dispatched successfully
+            - E_RECEIVER_NOT_READY: The command dispatching has timed out
+            - E_TIME_OUT: The command dispatching has timed out
+        Based on the result, Handler will have specified recovery machanism to handle the command dispatching failure.
+    end note
+    ... Task Processing ...
+    CommandReceiver ->> CommandProcessor: processTask(_task)
+    activate CommandProcessor
+    CommandProcessor ->> CommandProcessor: Perform the command operation
+    deactivate CommandProcessor
+    deactivate CommandReceiver
+    note across #Lime
+        The final operation result will be delivered later through the registered Service-facing listener interface.
+    end note
+    |||
+else #Pink Command validation failed
+    CoModRequestHandler --> CoModRequestHandler: Dump error log and skip processing
+    note over CoModRequestHandler
+        Normally, commands enqeued to Handler already be validated by Gateway
+        --> So the validation failure here is unexpected, and if it truly happens, it indicates as a failure and dump error log.
+    end note
+    |||
+end
+deactivate CoModRequestHandler #LightYellow
+
+@enduml
