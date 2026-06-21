@@ -1,0 +1,53 @@
+@startuml Scenario-Service-Facing-Request-Submission-Through-CoMod-Gateway
+title Scenario: Service-Facing Request Submission Through CoMod Gateway
+participant "<<Service Layer>>\nXXXEngine" as Engine #LightBlue
+participant "<<CoMod Layer>>\nCoModGatewayImpl" as CoModGateway #LightYellow
+participant "<<CoMod Layer>>\nCoModRequestHandler" as CoModRequestHandler #LightYellow
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+==Service Engine Send A Request==
+Engine -> CoModGateway: Send specific request(_request)\n(e.g., open/closeSession, read/write data, etc.)
+activate Engine #LightBlue
+activate CoModGateway #LightYellow
+CoModGateway -> CoModGateway: validateRequest(_request)
+note over CoModGateway
+    Before handling request, CoModGateway validates the received request
+    (Including mandatory parameters, request identifiers, and CoMod readiness state)
+end note
+alt Request validation success
+    CoModGateway -> CoModGateway: Build command envelope
+    note over CoModGateway
+        Convert request to specified command
+    end note
+    CoModGateway -> CoModRequestHandler: enqueueCommand(_commandEnvelope)
+    activate CoModRequestHandler #LightYellow
+    CoModRequestHandler -> CoModRequestHandler: Push command envelope\n(Into request queue)
+    note over CoModRequestHandler
+        Command will be pushed into queue
+        And will be handled asynchronously by CoModRequestHandler in a separate thread
+    end note
+    |||
+    CoModRequestHandler --> CoModGateway: Return command acceptance result
+    |||
+    note over CoModRequestHandler
+        The result return from RequestHandler can be:
+            - E_OK: Command processed successfully
+            - E_QUEUE_FULL/E_MAXIMUM_COMMAND_REACHED: The request queue has reached its configured capacity.
+            - E_HANDLER_NOT_READY: The command processing has timed out
+            - E_INVALID_COMMAND: The command processing has failed due to an internal error 
+    end note
+    deactivate CoModRequestHandler #LightYellow
+    CoModGateway --> Engine: Return command acceptance result
+    note across #Lime
+        The synchronous return value only indicates whether the request is validated and accepted for asynchronous processing.
+        The final operation result is delivered later through the registered Service-facing listener interface.
+    end note
+    |||
+else #Pink Request validation failed
+    CoModGateway --> Engine: Return E_INVALID_REQUEST + error details
+    |||
+end
+
+@enduml

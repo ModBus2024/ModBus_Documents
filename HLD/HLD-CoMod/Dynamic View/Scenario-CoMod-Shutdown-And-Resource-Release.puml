@@ -1,0 +1,87 @@
+@startuml Scenario-CoMod-Shutdown-And-Resource-Release
+title Scenario: CoMod Shutdown And Resource Release
+participant "<<BackendFramework Layer>>\nModBusFactory" as ModBusFactory #Coral
+participant "<<BackendFramework Layer>>\nModBusApplication" as Application #LightGreen
+participant "<<CoMod Layer>>\nCoModManager" as CoModManager #LightYellow
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+==Application Shutdown Phase==
+note across #Lime
+    During application shutdown, the onFinalizeCoMod() function is called to finalize the CoMod subsystem.
+    This involves cleaning up the CoModManager and its associated components to ensure a graceful shutdown and release of resources.
+end note
+|||
+Application -> Application: onFinalizeCoMod()
+activate Application #LightGreen
+Application -> CoModManager: onFinalize()
+==CoMod's Sub-Component Finalization Phase==
+activate CoModManager #LightYellow
+CoModManager -> CoModManager: finalizeSubComponent(subComponentId)
+activate CoModManager #LightYellow
+loop All Sub-ComponentId in CoMod Layer
+    CoModManager -> CoModManager: Call sub-component finalization based on subComponentId 
+    opt #Pink Component finalization failed
+        CoModManager -> CoModManager: Log the error, perform fallback cleanup when applicable, and continue the remaining release operations
+        CoModManager -> CoModManager: Set bit E_COMPONENT_FINALIZATION_FAILED + error detail
+        |||
+    |||
+end
+note over CoModManager
+    In finalization of Sub-Components, main focus is on:
+        - Stopping any ongoing operations or tasks
+        - Stopping/Canceling any active requests or notifications
+        - Safely stop all workers, threads, or processes associated with the sub-component
+end note
+deactivate CoModManager
+|||
+==CoMod's Sub-Component Wire Dependencies Release Phase==
+|||
+CoModManager -> CoModManager: releaseWiredDependencies()
+activate CoModManager #LightYellow
+loop All Sub-Component in CoMod Layer
+    CoModManager -> CoModManager: Identify dependencies for the sub-component
+    CoModManager -> CoModManager: Release dependencies (e.g., unset pointers, unregister callbacks)
+    opt #Pink Releasing dependencies failed
+        CoModManager -> CoModManager: Log the error, perform fallback cleanup when applicable, and continue the remaining release operations
+        CoModManager -> CoModManager: Set bit E_WIRING_RELEASE_FAILED + error details
+        |||
+    end
+    |||
+end
+deactivate CoModManager
+==CoMod's Sub-Component Destruction Phase==
+activate CoModManager #LightYellow
+CoModManager -> CoModManager: destroySubComponent(subComponentId)
+activate CoModManager #LightYellow
+loop All Sub-ComponentId in CoMod Layer
+    CoModManager -> CoModManager: Call sub-component destruction based on subComponentId 
+    opt #Pink Component destruction failed
+        CoModManager -> CoModManager: Log the error, perform fallback cleanup when applicable, and continue the remaining release operations
+        CoModManager -> CoModManager: Set bit E_COMPONENT_DESTRUCTION_FAILED + error detail
+        |||
+    |||
+end
+note over CoModManager
+    In destruction of Sub-Components, main focus is on destroy/release sub-components memories
+end note
+deactivate CoModManager
+CoModManager --> Application: Return final error code\n(Error code is presented as a bitmask of all errors encountered during finalization)
+deactivate CoModManager
+note over Application, CoModManager #Yellow
+    CoModManager performs best-effort cleanup for all owned subcomponents.
+    A failure in one cleanup operation is recorded but shall not prevent the remaining components from being finalized and released.
+end note
+|||
+==CoModManager Destruction Phase==
+|||
+Application -> ModBusFactory: Request destroy CoModManager instance
+note over Application, ModBusFactory #Yellow
+    Need to destroy the CoModManager instance to release resources
+    and ensure a clean shutdown of the CoMod subsystem.
+end note
+deactivate ModBusFactory #Coral
+deactivate Application #LightGreen
+
+@enduml
