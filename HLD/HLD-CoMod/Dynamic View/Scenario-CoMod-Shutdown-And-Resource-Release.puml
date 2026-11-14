@@ -27,6 +27,7 @@ loop All Sub-ComponentId in CoMod Layer
         CoModManager -> CoModManager: Set bit E_COMPONENT_FINALIZATION_FAILED + error detail
         |||
     |||
+    end
 end
 note over CoModManager
     In finalization of Sub-Components, main focus is on:
@@ -62,6 +63,7 @@ loop All Sub-ComponentId in CoMod Layer
         CoModManager -> CoModManager: Set bit E_COMPONENT_DESTRUCTION_FAILED + error detail
         |||
     |||
+    end
 end
 note over CoModManager
     In destruction of Sub-Components, main focus is on destroy/release sub-components memories

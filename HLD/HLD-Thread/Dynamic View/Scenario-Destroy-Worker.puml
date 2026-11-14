@@ -90,4 +90,5 @@ alt ThreadID is valid
 else #Pink ThreadID is not valid
     ThreadMonitor --> Caller: Return error: Invalid ThreadID
     deactivate ThreadMonitor
+end
 @enduml
