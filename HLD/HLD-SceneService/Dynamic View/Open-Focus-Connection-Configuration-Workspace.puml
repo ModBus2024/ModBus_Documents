@@ -1,0 +1,92 @@
+@startuml Scenario-Open-Focus-Connection-Configuration-Workspace
+title Scenario: Open Focus Connection Configuration Workspace
+
+actor "User" as User #Red
+participant "<<UI Layer>>\nQML" as UI #LightSkyBlue
+participant "<<ModBusAPIs Layer>>\nModBusEventHelper" as ModBusEventHelper #Lime
+participant "<<Backend Framework Layer>>\nModBusEventSystem" as ModBusEventSystem #LightCoral
+participant "<<Backend Framework Layer>>\nModBusSharedData" as ModBusSharedData #LightCoral
+participant "<<Backend Framework Layer>>\nModBusInterface" as ModBusInterface #LightCoral
+participant "<<Service Layer>>\nSceneService" as SceneService #LightYellow
+participant "<<Service Layer>>\nSceneControl" as SceneControl #LightYellow
+participant "<<Service Layer>>\nSceneData" as SceneData #LightYellow
+
+skinparam SequenceMessageAlignment center
+autonumber 1.0
+
+==User Clicked on Connection Type Card (In MainMenu)==
+
+User -> UI: Clicked on TCP/SERIAL Card (In MainMenu)
+activate User #Red
+activate UI #LightSkyBlue
+UI -> ModBusEventHelper: invokeEvent(methodId, payload)
+activate ModBusEventHelper #Lime
+note over UI, ModBusEventHelper
+    MethodId in this case can be:
+    1. Clicked on TCP Card: methodId = ecMethodId::Scene_Tcp_Connect_Card_Clicked
+    2. Clicked on SERIAL Card: methodId = ecMethodId::Scene_Serial_Connect_Card_Clicked
+end note
+ModBusEventHelper -> ModBusSharedData: setConnectMethodOpenRequestInfo(payload, sessionId)
+ModBusEventHelper -> ModBusEventSystem: addEvent\n(MethodEvent(methodId, sessionId), ecEventRun::AddBack)
+activate ModBusEventSystem #LightCoral
+note over ModBusEventHelper
+    Detail flow of resolve event in ModBusEventHelper defined in (HLD-ModBusEventHelper)
+end note
+ModBusEventSystem --> ModBusEventHelper: Return E_OK
+deactivate ModBusEventSystem
+ModBusEventHelper --> UI: Return E_OK
+deactivate ModBusEventHelper
+deactivate UI
+
+==Platform Handling Request Event (Asynchorously)==
+
+ModBusEventSystem -> ModBusInterface: ModBus::Scene::action\n(Open_Connect_Method_View, arg1=sessionId)
+activate ModBusEventSystem #LightCoral
+activate ModBusInterface #LightCoral
+ModBusInterface -> SceneService: action\n(Open_Connect_Method_View, arg1=sessionId)
+activate SceneService #LightYellow
+SceneService -> ModBusSharedData: getConnectMethodOpenRequestInfo(sessionId)
+activate ModBusSharedData #LightCoral
+ModBusSharedData --> SceneService: Return ConnectMethodOpenRequestInfo
+deactivate ModBusSharedData
+|||
+opt ConnectMethodRequestInfo is valid
+    SceneService -> SceneControl: openConnectMethodView\n(ConnectMethodOpenRequestInfo)
+    activate SceneControl #LightYellow
+    opt #Pink RequestInfo is NOT valid
+        SceneControl --> SceneService: Return E_INVALID_REQUEST_DATA
+        |||
+    end
+    SceneControl -> SceneControl: Resolve sceneId/targetWorkSpaceId\n(From ConnectMethodOpenRequestInfo)
+    note over SceneControl
+        Clicked TCP Connect Card:
+            + sceneId = ecSceneId::Scene_Tcp_Connect_Method
+            + targetWorkSpaceId = ecWorkSpaceId::TCP_CONNECT_WORKSPACE
+        Clicked SERIAL Connect Card:
+            + sceneId = ecSceneId::Scene_Serial_Connect_Method
+            + targetWorkSpaceId = ecWorkSpaceId::SERIAL_CONNECT_WORKSPACE
+    end note
+    SceneControl -> SceneData: getConnectWorkSpaceContext\n(targetWorkSpaceId)
+    activate SceneData #LightYellow
+    SceneData --> SceneControl: Return ConnectWorkSpaceContext
+    deactivate SceneData
+    |||
+    opt ConnectWorkSpaceContext is NOT found
+        note over SceneControl
+            ConnectWorkSpaceContext is NOT found, thats mean requested workspace is not created yet.
+            --> Need to create new workspace context
+        end note
+        SceneControl -> SceneControl: Create new ConnectWorkSpaceContext
+        |||
+    end
+    SceneControl -> SceneData: setCurrentSceneId(sceneId)
+    SceneControl -> SceneData: setCurrentConnectWorkSpaceId(targetWorkSpaceId)
+    SceneControl -> SceneData: setWorkSpaceContext\n(targetWorkSpaceId, ConnectWorkSpaceContext)
+    SceneControl -> SceneControl: Prepare 
+    |||
+else #Pink ConnectMethodRequestInfo is invalid
+    SceneService --> ModBusInterface: Return E_INVALID_REQUEST_DATA
+    |||
+end
+
+@enduml

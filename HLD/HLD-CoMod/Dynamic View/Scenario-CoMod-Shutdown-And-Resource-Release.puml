@@ -26,6 +26,7 @@ loop All Sub-ComponentId in CoMod Layer
         CoModManager -> CoModManager: Log the error, perform fallback cleanup when applicable, and continue the remaining release operations
         CoModManager -> CoModManager: Set bit E_COMPONENT_FINALIZATION_FAILED + error detail
         |||
+    end
     |||
 end
 note over CoModManager
