@@ -38,7 +38,7 @@ ModBusEventHelper --> UI: Return E_OK
 deactivate ModBusEventHelper
 deactivate UI
 
-==Platform Handling Request Event (Asynchorously)==
+==Platform Handling Request Event (Next LifeCycle)==
 
 ModBusEventSystem -> ModBusInterface: ModBus::Scene::action\n(Open_Connect_Method_View, arg1=sessionId)
 activate ModBusEventSystem #LightCoral
@@ -53,23 +53,20 @@ deactivate ModBusSharedData
 opt ConnectMethodRequestInfo is valid
     SceneService -> SceneControl: openConnectMethodView\n(ConnectMethodOpenRequestInfo)
     activate SceneControl #LightYellow
-    opt #Pink RequestInfo is NOT valid
+    SceneControl -> SceneControl: Resolve sceneId/targetWorkSpaceId\n(From ConnectMethodOpenRequestInfo)
+    note over SceneControl #LightGreen
+        |= Clicked Card |= sceneId |= targetWorkSpaceId |
+        | TCP Connect | ecSceneId::Scene_Tcp_Connect_Method | ecWorkSpaceId::TCP_CONNECT_WORKSPACE |
+        | SERIAL Connect | ecSceneId::Scene_Serial_Connect_Method | ecWorkSpaceId::SERIAL_CONNECT_WORKSPACE |
+    end note
+    opt #Pink sceneId/targetWorkSpaceId is INVALID/NOT FOUND
         SceneControl --> SceneService: Return E_INVALID_REQUEST_DATA
+        SceneService --> ModBusInterface: Return E_INVALID_REQUEST_DATA
         |||
     end
-    SceneControl -> SceneControl: Resolve sceneId/targetWorkSpaceId\n(From ConnectMethodOpenRequestInfo)
-    note over SceneControl
-        Clicked TCP Connect Card:
-            + sceneId = ecSceneId::Scene_Tcp_Connect_Method
-            + targetWorkSpaceId = ecWorkSpaceId::TCP_CONNECT_WORKSPACE
-        Clicked SERIAL Connect Card:
-            + sceneId = ecSceneId::Scene_Serial_Connect_Method
-            + targetWorkSpaceId = ecWorkSpaceId::SERIAL_CONNECT_WORKSPACE
-    end note
+    SceneControl -> SceneData: setCurrentSceneId(sceneId)
     SceneControl -> SceneData: getConnectWorkSpaceContext\n(targetWorkSpaceId)
-    activate SceneData #LightYellow
     SceneData --> SceneControl: Return ConnectWorkSpaceContext
-    deactivate SceneData
     |||
     opt ConnectWorkSpaceContext is NOT found
         note over SceneControl
@@ -77,11 +74,10 @@ opt ConnectMethodRequestInfo is valid
             --> Need to create new workspace context
         end note
         SceneControl -> SceneControl: Create new ConnectWorkSpaceContext
+        SceneControl -> SceneData: setWorkSpaceContext\n(targetWorkSpaceId, ConnectWorkSpaceContext)
         |||
     end
-    SceneControl -> SceneData: setCurrentSceneId(sceneId)
     SceneControl -> SceneData: setCurrentConnectWorkSpaceId(targetWorkSpaceId)
-    SceneControl -> SceneData: setWorkSpaceContext\n(targetWorkSpaceId, ConnectWorkSpaceContext)
     SceneControl -> SceneControl: Prepare 
     |||
 else #Pink ConnectMethodRequestInfo is invalid
